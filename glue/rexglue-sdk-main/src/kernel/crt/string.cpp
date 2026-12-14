@@ -7,6 +7,7 @@
  * @copyright   Copyright (c) 2026 Tom Clay <tomc@tctechstuff.com>
  * @license     BSD 3-Clause License
  */
+#include <cstdint>
 #include <cstring>
 
 #include <rex/platform.h>
@@ -20,15 +21,23 @@
 
 namespace rex::kernel::crt {
 
+// The guest is a 32-bit program: its size_t is 32 bits wide, but Xenon GPRs are
+// 64 bits and recompiled code can leave the upper half non-zero (for example
+// `neg` of a zero-extended `lwz` result). Taking a host size_t read the whole
+// register, so a 3-byte guest memset arrived as 0xFFFFFFFF00000003 and ran off
+// the end of guest memory (SIGSEGV in __memset_aarch64). Only the low 32 bits
+// are the guest's size.
+using guest_size_t = uint32_t;
+
 // ---------------------------------------------------------------------------
 // C string operations
 // ---------------------------------------------------------------------------
 
-static int native_strncmp(const char* s1, const char* s2, size_t n) {
+static int native_strncmp(const char* s1, const char* s2, guest_size_t n) {
   return std::strncmp(s1, s2, n);
 }
 
-static char* native_strncpy(char* dst, const char* src, size_t n) {
+static char* native_strncpy(char* dst, const char* src, guest_size_t n) {
 #if REX_PLATFORM_WIN32
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 #endif
@@ -65,7 +74,7 @@ static int native_stricmp(const char* s1, const char* s2) {
 #endif
 }
 
-static int native_strcpy_s(char* dst, size_t dstsz, const char* src) {
+static int native_strcpy_s(char* dst, guest_size_t dstsz, const char* src) {
 #if REX_PLATFORM_WIN32
   return strcpy_s(dst, dstsz, src);
 #else
@@ -196,7 +205,7 @@ static int16_t* native_wcsncpy(int16_t* dest, const int16_t* src, int count) {
   return dest;
 }
 
-static uint32_t native_wcsncpy_s(int16_t* dst, size_t dstsz, const int16_t* src, size_t count) {
+static uint32_t native_wcsncpy_s(int16_t* dst, guest_size_t dstsz, const int16_t* src, guest_size_t count) {
   if (!dst || !src || dstsz == 0)
     return 22;  // EINVAL
 
