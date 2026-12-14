@@ -1,0 +1,118 @@
+# Builds a signed, installable XHYN IV APK on GitHub's servers, following
+# docs/android/BUILDING.md (Linux release build). Run it from the Actions tab
+# ("Build Android APK" -> "Run workflow"); the APK appears under Artifacts.
+#
+# Signing needs two repository secrets (Settings -> Secrets and variables ->
+# Actions): KEYSTORE_B64 (the .p12 keystore, base64) and KEYSTORE_PASSWORD.
+# Keep using the same key: a build signed with another key cannot update the
+# installed app.
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      NDK_VERSION: 29.0.14206865
+      DXC_URL: https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.9.2609/linux_dxc_2026_09_28.x86_x64.tar.gz
+      GLSLANG_URL: https://github.com/KhronosGroup/glslang/releases/download/16.6.0/glslang-16.6.0-linux-x86_64-release.tar.gz
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/node_modules /opt/ghc /usr/local/.ghcup \
+            /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+          df -h /
+
+      - name: Check signing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the KEYSTORE_B64 and KEYSTORE_PASSWORD repository secrets first."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' "ndk;${NDK_VERSION}"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Install CMake, Ninja and shader tools
+        run: |
+          python3 -m pip install --user 'cmake==3.31.6' 'ninja==1.13.0'
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/dxc" "$RUNNER_TEMP/glslang"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/dxc.tar.gz" "$DXC_URL"
+          tar --no-same-owner -xzf "$RUNNER_TEMP/dxc.tar.gz" -C "$RUNNER_TEMP/dxc"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/glslang.tar.gz" "$GLSLANG_URL"
+          tar --no-same-owner -xzf "$RUNNER_TEMP/glslang.tar.gz" -C "$RUNNER_TEMP/glslang"
+          echo "DXC_BIN=$RUNNER_TEMP/dxc/bin/dxc" >> "$GITHUB_ENV"
+          echo "DXC_LIB=$RUNNER_TEMP/dxc/lib" >> "$GITHUB_ENV"
+          echo "GLSLANG_VALIDATOR=$RUNNER_TEMP/glslang/bin/glslang" >> "$GITHUB_ENV"
+
+      - name: Set up pinned dependencies
+        run: python3 tools/setup_repo.py
+
+      - name: Configure game
+        run: |
+          cmake -S . -B out/build/android-arm64-release -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 -DANDROID_STL=c++_shared \
+            -DLIBERTY_RECOMP_TARGET_PLATFORM=android \
+            -DLIBERTY_RECOMP_ANDROID_RUNTIME_ASSETS=ON -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
+            '-DCMAKE_C_FLAGS=-march=armv8-a -moutline-atomics -fno-emulated-tls' \
+            '-DCMAKE_CXX_FLAGS=-march=armv8-a -moutline-atomics -fno-emulated-tls' \
+            -DREXGLUE_ENABLE_TRACY=OFF -DREXGLUE_ENABLE_PERF_COUNTERS=OFF \
+            -DGTA4_NATIVE_DXC_EXECUTABLE="$DXC_BIN" \
+            -DGTA4_NATIVE_DXC_LIBRARY_PATH="$DXC_LIB" \
+            -DGTA4_NATIVE_GLSLANG_VALIDATOR="$GLSLANG_VALIDATOR" \
+            -DGTA4_NATIVE_SPIRV_VAL="$ANDROID_NDK_HOME/shader-tools/linux-x86_64/spirv-val"
+
+      - name: Build game libraries
+        run: cmake --build out/build/android-arm64-release --target LibertyRecomp liberty_install --parallel 4
+
+      - name: Build driver proxy
+        run: |
+          cmake -S os/android/native -B out/build/android-driver-proxy -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 \
+            -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Release
+          cmake --build out/build/android-driver-proxy --parallel 4
+
+      - name: Package and sign APK
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          printf '%s' "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/password.txt"
+          python3 os/android/scripts/package_release.py \
+            --keystore "$RUNNER_TEMP/release.p12" \
+            --password-file "$RUNNER_TEMP/password.txt" \
+            --output "out/XHYN-IV-${GITHUB_SHA::7}.apk"
+          rm -f "$RUNNER_TEMP/release.p12" "$RUNNER_TEMP/password.txt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XHYN-IV-apk
+          path: out/XHYN-IV-*.apk
+          retention-days: 30
