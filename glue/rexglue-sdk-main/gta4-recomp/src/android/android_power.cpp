@@ -61,6 +61,11 @@ REXCVAR_DEFINE_DOUBLE(android_thermal_guard_cool_c, 68.0, "GTA IV/Performance",
                       "the draw distance")
     .range(40.0, 100.0);
 
+REXCVAR_DEFINE_UINT32(android_thermal_guard_frame_cap, 30, "GTA IV/Performance",
+                      "Thermal guard: frame limit used while the device is warm (0 keeps the "
+                      "player's limit); the player's limit returns once it has cooled down")
+    .range(0, 60);
+
 REXCVAR_DECLARE(double, gta4_draw_distance_scale);
 REXCVAR_DECLARE(uint32_t, gta4_frame_limit);
 REXCVAR_DEFINE_STRING(gta4_thermal_status,"{\"sampled\":false}","GTA IV/Status","Current sampled thermal guard and requested Turbo state");
@@ -198,6 +203,7 @@ void PowerLoop() {
   float headroom = __builtin_nanf("");
   float gpu_temperature = __builtin_nanf("");
   gta4::android_power::ThermalDrawDistance thermal_distance;
+  gta4::android_power::ThermalFrameCap thermal_cap;
   gta4::android_power::ThermalRecoveryHold recovery_hold;
   double reported_sum_ms = 0.0;
   uint32_t reported = 0;
@@ -245,6 +251,16 @@ void PowerLoop() {
         rex::cvar::SetFlagByName("gta4_draw_distance_scale", std::to_string(*scale));
         REXLOG_INFO("thermal-guard: draw distance {:.2f} -> {:.2f}", current_scale,*scale);
       }
+      {
+        const int status=thermal&&api.thermal_status?api.thermal_status(thermal):-1;
+        const bool warm=hot||gta4::android_power::WarmForFrameCap(headroom,status);
+        const uint32_t current_cap=REXCVAR_GET(gta4_frame_limit);
+        if (const auto cap = thermal_cap.Update(current_cap, REXCVAR_GET(android_thermal_guard_frame_cap),
+                                                guard, warm, recovered)) {
+          rex::cvar::SetFlagByName("gta4_frame_limit", std::to_string(*cap));
+          REXLOG_INFO("thermal-guard: frame limit {} -> {}", current_cap, *cap);
+        }
+      }
       const bool turbo=rex::cvar::Query<bool>("android_gpu_turbo");
       const bool backoff=turbo&&gta4::android_power::thermal_pressure.load(std::memory_order_relaxed);
       rex::cvar::SetFlagByName("gta4_thermal_status",fmt::format(
@@ -279,7 +295,7 @@ void PowerLoop() {
       next_log = now + std::chrono::seconds(10);
       std::string ids;
       for (pid_t tid : threads) ids += (ids.empty() ? "" : ",") + std::to_string(tid);
-      REXLOG_INFO("power: headroom={:.2f} gpu={:.1f}C thermal_status={} hint={} work_ms={:.1f} target_ms={:.1f} threads={} guard_enabled={} draw_scale={} lowered={} turbo_backoff={}",headroom,gpu_temperature,thermal&&api.thermal_status?api.thermal_status(thermal):-1,session?"on":"off",reported?reported_sum_ms/reported:0.0,double(target_ns)/1e6,ids,REXCVAR_GET(android_thermal_guard),REXCVAR_GET(gta4_draw_distance_scale),thermal_distance.lowered(),gta4::android_power::thermal_pressure.load(std::memory_order_relaxed));
+      REXLOG_INFO("power: headroom={:.2f} gpu={:.1f}C thermal_status={} hint={} work_ms={:.1f} target_ms={:.1f} threads={} guard_enabled={} draw_scale={} lowered={} fps_capped={} turbo_backoff={}",headroom,gpu_temperature,thermal&&api.thermal_status?api.thermal_status(thermal):-1,session?"on":"off",reported?reported_sum_ms/reported:0.0,double(target_ns)/1e6,ids,REXCVAR_GET(android_thermal_guard),REXCVAR_GET(gta4_draw_distance_scale),thermal_distance.lowered(),thermal_cap.lowered(),gta4::android_power::thermal_pressure.load(std::memory_order_relaxed));
       reported_sum_ms = 0.0;
       reported = 0;
     }

@@ -17,6 +17,12 @@ inline ThermalPressure ClassifyThermals(double headroom,int status,double gpu_c,
   }
   return std::isfinite(gpu_c)?ThermalPressure{gpu_c>=hot_c,gpu_c<=cool_c}:ThermalPressure{};
 }
+// Earlier than ClassifyThermals' "hot": lowering the frame cap is what keeps a
+// phone from reaching throttling, so it acts at Android's moderate status or
+// when throttling is forecast within 10 s, not once throttling has begun.
+inline bool WarmForFrameCap(double headroom,int status) noexcept {
+  return (std::isfinite(headroom)&&headroom>=.88)||status>=2;
+}
 inline std::atomic<bool> thermal_pressure{false};
 inline int64_t FrameBudgetNanoseconds(uint32_t cap) { return 1'000'000'000ll / std::clamp(cap ? cap : 60u, 10u, 240u); }
 inline int64_t HintTargetNanoseconds(uint32_t cap, double ms) {
@@ -43,6 +49,25 @@ class ThermalDrawDistance {
  private:
   std::optional<double> saved_;
   double applied_ = 0;
+  bool manual_override_ = false;
+};
+// Caps the frame rate while the device is warm and restores the player's cap
+// once it has cooled. GTA IV falls to 30 FPS when a 60 FPS frame misses its
+// budget, so a hot phone at a 60 cap burns full power for 30 FPS anyway.
+class ThermalFrameCap {
+ public:
+  bool lowered() const { return saved_.has_value(); }
+  std::optional<uint32_t> Update(uint32_t current, uint32_t warm_cap, bool enabled, bool warm, bool cool) {
+    if (saved_ && current != applied_) { saved_.reset(); manual_override_ = true; }
+    if (!enabled || warm_cap == 0 || cool) { manual_override_ = false; auto restore = saved_; saved_.reset(); return restore; }
+    if (!saved_ && !manual_override_ && warm && (current == 0 || current > warm_cap)) {
+      saved_ = current; applied_ = warm_cap; return warm_cap;
+    }
+    return {};
+  }
+ private:
+  std::optional<uint32_t> saved_;
+  uint32_t applied_ = 0;
   bool manual_override_ = false;
 };
 }
