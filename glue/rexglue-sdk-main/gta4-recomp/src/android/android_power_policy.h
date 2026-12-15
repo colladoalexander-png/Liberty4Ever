@@ -36,6 +36,7 @@ class ThermalRecoveryHold {
 class ThermalDrawDistance {
  public:
   bool lowered() const { return saved_.has_value(); }
+  std::optional<double> saved() const { return saved_; }
   std::optional<double> Update(double current, bool enabled, bool hot, bool cool) {
     if (!std::isfinite(current) || current <= 0) return {};
     if (saved_ && std::abs(current-applied_) > 0.00001) { saved_.reset(); manual_override_ = true; }
@@ -57,6 +58,7 @@ class ThermalDrawDistance {
 class ThermalFrameCap {
  public:
   bool lowered() const { return saved_.has_value(); }
+  std::optional<uint32_t> saved() const { return saved_; }
   std::optional<uint32_t> Update(uint32_t current, uint32_t warm_cap, bool enabled, bool warm, bool cool) {
     if (saved_ && current != applied_) { saved_.reset(); manual_override_ = true; }
     if (!enabled || warm_cap == 0 || cool) { manual_override_ = false; auto restore = saved_; saved_.reset(); return restore; }

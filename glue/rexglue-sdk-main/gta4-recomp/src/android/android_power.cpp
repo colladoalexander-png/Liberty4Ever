@@ -261,6 +261,12 @@ void PowerLoop() {
           REXLOG_INFO("thermal-guard: frame limit {} -> {}", current_cap, *cap);
         }
       }
+      // Saving any setting while the guard has lowered these must keep the
+      // player's own values in native.toml, not the temporary ones.
+      rex::cvar::SetPersistedValue("gta4_draw_distance_scale",
+          thermal_distance.saved() ? std::optional<std::string>(fmt::format("{}", *thermal_distance.saved())) : std::nullopt);
+      rex::cvar::SetPersistedValue("gta4_frame_limit",
+          thermal_cap.saved() ? std::optional<std::string>(std::to_string(*thermal_cap.saved())) : std::nullopt);
       const bool turbo=rex::cvar::Query<bool>("android_gpu_turbo");
       const bool backoff=turbo&&gta4::android_power::thermal_pressure.load(std::memory_order_relaxed);
       rex::cvar::SetFlagByName("gta4_thermal_status",fmt::format(
