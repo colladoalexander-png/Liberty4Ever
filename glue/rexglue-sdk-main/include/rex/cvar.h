@@ -188,6 +188,11 @@ std::optional<size_t> RegisterFlag(FlagEntry entry);
 void UnregisterFlag(std::string_view name);
 
 bool SetFlagByName(std::string_view name, std::string_view value);
+// Value to save for a flag instead of its live value, or nullopt to save the
+// live value again. A temporary runtime adjustment (the Android thermal guard
+// lowering draw distance or the frame limit) uses this so that saving any
+// setting meanwhile keeps the player's own value in the configuration file.
+void SetPersistedValue(std::string_view name, std::optional<std::string> value);
 // Sets a flag as if it had been given on the command line: it outranks the
 // configuration file, and a flag of a module that is not loaded yet receives
 // the value when the module registers it.
