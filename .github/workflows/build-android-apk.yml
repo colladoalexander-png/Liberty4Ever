@@ -10,6 +10,22 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      pgo:
+        description: >-
+          PGO: none = normal build; generate = instrumented build that records
+          a profile while you play; use = optimized build from the .profraw
+          files attached to the "pgo-data" release
+        type: choice
+        options: [none, generate, use]
+        default: none
+      cpu:
+        description: >-
+          CPU target: generic = any 64-bit phone (Adreno 6xx and older chips);
+          armv8.2 = Snapdragon 855 / Exynos 9820 / Dimensity 1000 and newer
+        type: choice
+        options: [generic, armv8.2]
+        default: generic
 
 permissions:
   contents: read
@@ -19,6 +35,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     env:
+      PGO_MODE: ${{ inputs.pgo || 'none' }}
+      CPU_TARGET: ${{ inputs.cpu || 'generic' }}
       NDK_VERSION: 29.0.14206865
       DXC_URL: https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.9.2609/linux_dxc_2026_09_28.x86_x64.tar.gz
       GLSLANG_URL: https://github.com/KhronosGroup/glslang/releases/download/16.6.0/glslang-16.6.0-linux-x86_64-release.tar.gz
@@ -82,6 +100,37 @@ jobs:
       - name: Set up pinned dependencies
         run: python3 tools/setup_repo.py
 
+      - name: Prepare PGO profile
+        if: env.PGO_MODE == 'use'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pgo"
+          gh release download pgo-data -R "$GITHUB_REPOSITORY" -p '*.profraw' -D "$RUNNER_TEMP/pgo"
+          ls -la "$RUNNER_TEMP/pgo"
+          python3 os/android/scripts/merge_pgo.py \
+            --llvm-profdata "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-profdata" \
+            -o "$RUNNER_TEMP/liberty.profdata" "$RUNNER_TEMP"/pgo/*.profraw
+          echo "PGO_ARG=$RUNNER_TEMP/liberty.profdata" >> "$GITHUB_ENV"
+
+      - name: Choose build flags
+        run: |
+          case "$PGO_MODE" in
+            generate) echo "PGO_ARG=generate" >> "$GITHUB_ENV" ;;
+            use) ;;  # set by the previous step
+            *) echo "PGO_ARG=" >> "$GITHUB_ENV" ;;
+          esac
+          if [ "$CPU_TARGET" = "armv8.2" ]; then
+            # LSE atomics are part of ARMv8.1+, so no outlined atomics.
+            echo "ARCH_FLAGS=-march=armv8.2-a+fp16+dotprod -mtune=cortex-a76 -fno-emulated-tls" >> "$GITHUB_ENV"
+          else
+            echo "ARCH_FLAGS=-march=armv8-a -moutline-atomics -fno-emulated-tls" >> "$GITHUB_ENV"
+          fi
+          SUFFIX="$CPU_TARGET"
+          [ "$PGO_MODE" = "generate" ] && SUFFIX="$SUFFIX-pgo-recorder"
+          [ "$PGO_MODE" = "use" ] && SUFFIX="$SUFFIX-pgo"
+          echo "APK_SUFFIX=$SUFFIX" >> "$GITHUB_ENV"
+
       - name: Configure game
         run: |
           cmake -S . -B out/build/android-arm64-release -G Ninja \
@@ -90,8 +139,9 @@ jobs:
             -DLIBERTY_RECOMP_TARGET_PLATFORM=android \
             -DLIBERTY_RECOMP_ANDROID_RUNTIME_ASSETS=ON -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
-            '-DCMAKE_C_FLAGS=-march=armv8-a -moutline-atomics -fno-emulated-tls' \
-            '-DCMAKE_CXX_FLAGS=-march=armv8-a -moutline-atomics -fno-emulated-tls' \
+            "-DCMAKE_C_FLAGS=$ARCH_FLAGS" \
+            "-DCMAKE_CXX_FLAGS=$ARCH_FLAGS" \
+            "-DLIBERTY_ANDROID_PGO=$PGO_ARG" \
             -DREXGLUE_ENABLE_TRACY=OFF -DREXGLUE_ENABLE_PERF_COUNTERS=OFF \
             -DGTA4_NATIVE_DXC_EXECUTABLE="$DXC_BIN" \
             -DGTA4_NATIVE_DXC_LIBRARY_PATH="$DXC_LIB" \
@@ -120,11 +170,11 @@ jobs:
           python3 os/android/scripts/package_release.py \
             --keystore "$RUNNER_TEMP/release.p12" \
             --password-file "$RUNNER_TEMP/password.txt" \
-            --output "out/XHYN-IV-${GITHUB_SHA::7}.apk"
+            --output "out/Liberty4Ever-${GITHUB_SHA::7}-${APK_SUFFIX}.apk"
           rm -f "$RUNNER_TEMP/release.p12" "$RUNNER_TEMP/password.txt"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: XHYN-IV-apk
-          path: out/XHYN-IV-*.apk
+          name: Liberty4Ever-${{ env.APK_SUFFIX }}
+          path: out/Liberty4Ever-*.apk
           retention-days: 30
