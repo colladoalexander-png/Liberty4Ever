@@ -74,6 +74,13 @@ std::unordered_map<std::string, std::string>& GetCommandLineValuesStorage() {
   return values;
 }
 
+// Values SaveConfig writes in place of a flag's live value (SetPersistedValue).
+// Guarded by the registry mutex.
+std::unordered_map<std::string, std::string>& GetPersistedValueStorage() {
+  static std::unordered_map<std::string, std::string> values;
+  return values;
+}
+
 // Convert flag name to environment variable: gpu_vsync -> REX_GPU_VSYNC
 std::string FlagNameToEnvVar(std::string_view name) {
   std::string result = "REX_";
@@ -544,7 +551,10 @@ void AppendTomlValue(std::string& output, FlagType type, std::string_view value)
 }
 
 void AppendModifiedFlag(std::string& output, const FlagEntry& entry) {
-  const std::string value = entry.getter();
+  const auto& persisted = GetPersistedValueStorage();
+  const auto override_it = persisted.find(entry.name);
+  const std::string value =
+      override_it != persisted.end() ? override_it->second : entry.getter();
   if (value == entry.default_value) return;
   output += entry.name;
   output += " = ";
@@ -552,6 +562,13 @@ void AppendModifiedFlag(std::string& output, const FlagEntry& entry) {
   output += '\n';
 }
 }  // namespace
+
+void SetPersistedValue(std::string_view name, std::optional<std::string> value) {
+  std::lock_guard lock(GetRegistryMutex());
+  auto& persisted = GetPersistedValueStorage();
+  if (value) persisted[std::string(name)] = std::move(*value);
+  else persisted.erase(std::string(name));
+}
 
 std::string SerializeToTOML() {
   std::lock_guard lock(GetRegistryMutex());
