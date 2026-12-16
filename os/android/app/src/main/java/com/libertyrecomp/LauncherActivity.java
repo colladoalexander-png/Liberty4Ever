@@ -116,7 +116,6 @@ public class LauncherActivity extends Activity {
         File external = getExternalFilesDir(null);
         mDataRoot = external != null ? external : getFilesDir();
         LauncherCrashCapture.install(mDataRoot);
-        PreviousExitCapture.capture(this,mDataRoot);
         if(!gameRunning()){
             migrateTouchPreferences();migratePerformanceGraphics();try{MobileConfig.ensureDefaults(MobileConfig.file(mDataRoot));}catch(IOException e){Log.w(TAG,"Default settings deferred",e);}
             android.content.SharedPreferences ui=getSharedPreferences("interface",Context.MODE_PRIVATE);
@@ -252,7 +251,7 @@ public class LauncherActivity extends Activity {
         launcherAction(actions,"Touch controls","touch",this::showTouchSettings);launcherAction(actions,"Drivers","driver",this::showDriverPanel);
 
         block.addView(actions,matchWrap(dp(2)));
-        LinearLayout footer=new LinearLayout(this);footer.setGravity(Gravity.CENTER_VERTICAL);footer.addView(ModernUi.text(this,versionLine(),11,ModernUi.MUTED),new LinearLayout.LayoutParams(-2,-2));LinearLayout links=new LinearLayout(this);links.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);addFooterLink(links,"YouTube ↗","https://youtube.com/@xhyn_ph");addFooterLink(links,"Telegram ↗","https://t.me/xhynports");addFooterLink(links,"GitHub ↗","https://github.com/XHYN-PH/XHYN-IV-recomp");HorizontalScrollView linkStrip=new HorizontalScrollView(this);linkStrip.setHorizontalScrollBarEnabled(false);linkStrip.setFillViewport(true);linkStrip.addView(links);footer.addView(linkStrip,new LinearLayout.LayoutParams(0,-2,1));root.addView(footer,matchWrap(dp(3)));
+        LinearLayout footer=new LinearLayout(this);footer.setGravity(Gravity.CENTER_VERTICAL);footer.addView(ModernUi.text(this,versionLine(),11,ModernUi.MUTED),new LinearLayout.LayoutParams(-2,-2));LinearLayout links=new LinearLayout(this);links.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);addFooterLink(links,"YouTube ↗","https://youtube.com/@xhyn_ph");addFooterLink(links,"Telegram ↗","https://t.me/xhynports");addFooterLink(links,"GitHub ↗","https://github.com/colladoalexander-png/Liberty4Ever");HorizontalScrollView linkStrip=new HorizontalScrollView(this);linkStrip.setHorizontalScrollBarEnabled(false);linkStrip.setFillViewport(true);linkStrip.addView(links);footer.addView(linkStrip,new LinearLayout.LayoutParams(0,-2,1));root.addView(footer,matchWrap(dp(3)));
         if(getResources().getDisplayMetrics().widthPixels>getResources().getDisplayMetrics().heightPixels){
             LinearLayout achievements=ModernUi.panel(this);achievements.setBackground(ModernUi.surface(this,0xc4181a1c,12));
             achievements.addView(ModernUi.text(this,"ACHIEVEMENTS",11,ModernUi.ACCENT));mAchievementSummary=ModernUi.text(this,"Prepare the installed game’s achievement list",14,ModernUi.TEXT);mAchievementSummary.setPadding(0,dp(6),0,dp(6));achievements.addView(mAchievementSummary);
@@ -506,6 +505,7 @@ public class LauncherActivity extends Activity {
 
     private void refreshCrash() {
         new Thread(() -> {
+            PreviousExitCapture.captureNow(this,mDataRoot);
             CrashReports.Report report = CrashReports.collect(this, mDataRoot);
             mMain.post(() -> {
                 mCrash = report;
@@ -515,7 +515,7 @@ public class LauncherActivity extends Activity {
                 }
                 mCrashText.setText(report.headline + "\n\nSaved to Android/data/" + getPackageName()
                         + "/files/crash_reports/" + report.file.getName()
-                        + "\nPlease attach it to an issue on GitHub (vaduur/LibertyRecompAndroid), "
+                        + "\nPlease attach it to an issue on GitHub (colladoalexander-png/Liberty4Ever), "
                         + "or press Share report to send it from here.");
                 mCrashCard.setVisibility(View.VISIBLE);
             });
@@ -1018,6 +1018,8 @@ public class LauncherActivity extends Activity {
                     String result;
                     try(java.io.OutputStream output=getContentResolver().openOutputStream(uri)) {
                         if(output==null)throw new IOException("Cannot open the selected file");
+                        PreviousExitCapture.captureNow(this,mDataRoot);
+                        CrashReports.collect(this,mDataRoot);
                         DebugLogArchive.write(output,mDataRoot,getFilesDir(),mLogSession);result="Debug logs exported.";
                     }catch(IOException|RuntimeException error){result="Log export failed: "+error.getMessage();}
                     final String message=result;mMain.post(()->{setBusy(false,null);toast(message);});
