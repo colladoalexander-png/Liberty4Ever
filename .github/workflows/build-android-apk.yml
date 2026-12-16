@@ -58,9 +58,9 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -79,7 +79,7 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$SDK/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
@@ -173,7 +173,7 @@ jobs:
             --output "out/Liberty4Ever-${GITHUB_SHA::7}-${APK_SUFFIX}.apk"
           rm -f "$RUNNER_TEMP/release.p12" "$RUNNER_TEMP/password.txt"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Liberty4Ever-${{ env.APK_SUFFIX }}
           path: out/Liberty4Ever-*.apk
