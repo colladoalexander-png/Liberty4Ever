@@ -634,8 +634,16 @@ struct GTA4App::TitleProfileSyncState {
 std::optional<rex::PathConfig> GTA4App::OnFinalizePaths(
     const rex::PathConfig& defaults, std::function<void(rex::PathConfig)> resume) {
   auto paths = defaults;
-  paths.game_data_root = liberty_root_ / "game";
-  paths.marketplace_content_root = liberty_root_ / "dlc";
+  // The Android launcher passes --game_data_root when the player moved the
+  // installation (for example to Android/media). Resolving the fixed app-data
+  // root here instead made the launcher install into one folder while the game
+  // looked for its files in another. The episodes sit beside "game".
+  const std::string game_root_override = REXCVAR_GET(game_data_root);
+  const std::filesystem::path install_root =
+      game_root_override.empty() ? liberty_root_
+                                 : std::filesystem::path(game_root_override).parent_path();
+  paths.game_data_root = install_root / "game";
+  paths.marketplace_content_root = install_root / "dlc";
   paths.config_path = native_config_path_;
 
   const bool force_install = REXCVAR_GET(install);
@@ -673,7 +681,7 @@ std::optional<rex::PathConfig> GTA4App::OnFinalizePaths(
   }
   const bool dlc_only = ready && force_dlc && !force_install;
   auto* install_dialog = new gta4::install::InstallDialog(
-      imgui_drawer(), liberty_root_, dlc_only,
+      imgui_drawer(), install_root, dlc_only,
       [paths = std::move(paths), resume = std::move(resume)]() mutable {
         std::error_code error;
         const auto update_root = paths.game_data_root / "update";
