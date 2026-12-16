@@ -206,6 +206,10 @@ void PowerLoop() {
   gta4::android_power::ThermalFrameCap thermal_cap;
   gta4::android_power::ThermalRecoveryHold recovery_hold;
   double reported_sum_ms = 0.0;
+  // Busiest-thread CPU time divided by the time it was measured over. work_ms
+  // alone depends on the tick period (the frame budget), so a 60 FPS limit
+  // halves it; busy_pct compares across frame limits.
+  double reported_window_ms = 0.0;
   uint32_t reported = 0;
 
   for (;;) {
@@ -293,6 +297,7 @@ void PowerLoop() {
       if (work > 0) {
         api.report_actual(session, work);
         reported_sum_ms += double(work) / 1e6;
+        reported_window_ms += std::chrono::duration<double, std::milli>(period).count();
         ++reported;
       }
     }
@@ -301,8 +306,9 @@ void PowerLoop() {
       next_log = now + std::chrono::seconds(10);
       std::string ids;
       for (pid_t tid : threads) ids += (ids.empty() ? "" : ",") + std::to_string(tid);
-      REXLOG_INFO("power: headroom={:.2f} gpu={:.1f}C thermal_status={} hint={} work_ms={:.1f} target_ms={:.1f} threads={} guard_enabled={} draw_scale={} lowered={} fps_capped={} turbo_backoff={}",headroom,gpu_temperature,thermal&&api.thermal_status?api.thermal_status(thermal):-1,session?"on":"off",reported?reported_sum_ms/reported:0.0,double(target_ns)/1e6,ids,REXCVAR_GET(android_thermal_guard),REXCVAR_GET(gta4_draw_distance_scale),thermal_distance.lowered(),thermal_cap.lowered(),gta4::android_power::thermal_pressure.load(std::memory_order_relaxed));
+      REXLOG_INFO("power: headroom={:.2f} gpu={:.1f}C thermal_status={} hint={} work_ms={:.1f} busy_pct={:.0f} target_ms={:.1f} threads={} guard_enabled={} draw_scale={} lowered={} fps_capped={} turbo_backoff={}",headroom,gpu_temperature,thermal&&api.thermal_status?api.thermal_status(thermal):-1,session?"on":"off",reported?reported_sum_ms/reported:0.0,reported_window_ms>0.0?100.0*reported_sum_ms/reported_window_ms:0.0,double(target_ns)/1e6,ids,REXCVAR_GET(android_thermal_guard),REXCVAR_GET(gta4_draw_distance_scale),thermal_distance.lowered(),thermal_cap.lowered(),gta4::android_power::thermal_pressure.load(std::memory_order_relaxed));
       reported_sum_ms = 0.0;
+      reported_window_ms = 0.0;
       reported = 0;
     }
   }
