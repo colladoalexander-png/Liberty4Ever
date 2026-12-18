@@ -27,6 +27,11 @@ struct MobileMemory {
     const uint64_t ceiling=resident>UINT64_MAX-headroom?UINT64_MAX:resident+headroom;
     return std::min(TextureFallbackLimit(),std::max<uint64_t>(128ull<<20,ceiling));
   }
+  // Phones with 6 GB or less (MemTotal reads slightly under the marketed size).
+  bool LowRamDevice()const { return total&&total<=(6ull<<30)+(512ull<<20); }
+  uint64_t LowRamTextureLimit()const {
+    return total?std::clamp<uint64_t>(total/10,256ull<<20,768ull<<20):0;
+  }
   uint64_t TextureFallbackLimit()const {
     return total?std::clamp<uint64_t>(total/12,128ull<<20,1024ull<<20):0;
   }
