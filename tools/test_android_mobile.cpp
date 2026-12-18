@@ -254,6 +254,13 @@ int main(int argc,char** argv) {
   MobileMemory small{2ull<<30,512ull<<20};assert(!small.pressure()&&small.TextureFallbackLimit()>=(128ull<<20));
   small.available=64ull<<20;assert(small.pressure());
   MobileMemory large{12ull<<30,4ull<<30};assert(!large.pressure()&&large.TextureFallbackLimit()==(1024ull<<20));
+  // Low-RAM cap: 4 GB phones report ~3.6 GB, 6 GB phones ~5.6 GB; 8 GB and up keep the driver budget.
+  assert((MobileMemory{3686ull<<20,1ull<<30}.LowRamDevice()));
+  assert((MobileMemory{5734ull<<20,1ull<<30}.LowRamDevice()));
+  assert(!(MobileMemory{7680ull<<20,1ull<<30}.LowRamDevice())&&!unknown.LowRamDevice());
+  assert((MobileMemory{2ull<<30,1ull<<30}.LowRamTextureLimit())==(256ull<<20));
+  assert((MobileMemory{4ull<<30,1ull<<30}.LowRamTextureLimit())==((4ull<<30)/10));
+  assert((MobileMemory{12ull<<30,1ull<<30}.LowRamTextureLimit())==(768ull<<20));
   assert(large.TextureFallbackLimit(128ull<<20)==large.TextureFallbackLimit());large.available=800ull<<20;assert(large.TextureFallbackLimit(128ull<<20)<large.TextureFallbackLimit());assert(large.TextureFallbackLimit(UINT64_MAX)==large.TextureFallbackLimit());
   assert(argc==2);std::filesystem::path dir=argv[1];std::filesystem::remove_all(dir);
   std::vector<uint8_t> input(65536,42),output(65536,9),read(65536,0),metadata{1,2,3};
