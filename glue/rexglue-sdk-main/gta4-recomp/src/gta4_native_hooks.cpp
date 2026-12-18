@@ -77,6 +77,7 @@ REXCVAR_DEFINE_UINT32(gta4_output_height_cap, 0, "GTA IV/Graphics/Upscaling",
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 REXCVAR_DECLARE(std::string, gta4_aspect_ratio);
 REXCVAR_DECLARE(bool, gta4_force_highest_lod);
+REXCVAR_DECLARE(double, gta4_model_lod_distance_scale);
 REXCVAR_DECLARE(double, gta4_draw_distance_scale);
 REXCVAR_DECLARE(double, gta4_draw_distance_dynamic_factor);
 REXCVAR_DECLARE(bool, gta4_dynamic_draw_distance);
@@ -4952,7 +4953,24 @@ extern "C" void sub_82270A08(PPCContext& ctx, uint8_t* base) {
 }
 
 extern "C" void sub_824F3418(PPCContext& ctx, uint8_t* base) {
-  if (!IsNativeMode() || !REXCVAR_GET(gta4_force_highest_lod) || !ctx.r4.u32) {
+  if (!IsNativeMode() || !ctx.r4.u32) {
+    __imp__sub_824F3418(ctx, base);
+    return;
+  }
+  if (!REXCVAR_GET(gta4_force_highest_lod)) {
+    // f1 is the camera distance the selector compares with the drawable's
+    // per-LOD switch distances (scaled by the game's own multiplier). Dividing
+    // the input moves every switch point by the configured factor without
+    // touching shared guest data: 0.5 switches to lower detail at half the
+    // distance, 2.0 keeps high detail twice as far.
+    const double lod_scale = REXCVAR_GET(gta4_model_lod_distance_scale);
+    if (lod_scale > 0.0 && lod_scale != 1.0) {
+      const double distance = ctx.f1.f64;
+      ctx.f1.f64 = distance / lod_scale;
+      __imp__sub_824F3418(ctx, base);
+      ctx.f1.f64 = distance;
+      return;
+    }
     __imp__sub_824F3418(ctx, base);
     return;
   }
