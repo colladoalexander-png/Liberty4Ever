@@ -20863,6 +20863,13 @@ void Gta4NativeGraphicsSystem::EvictNativeTextureImages(uint32_t submitted_frame
     budgets.available=true;budgets.heap_count=native_texture_heap_count;budgets.usage=native_texture_usage;
     for(uint32_t heap=0;heap<budgets.heap_count;++heap)budgets.budget[heap]=mobile_memory.TextureFallbackLimit(native_texture_usage[heap]);
   }
+  if(!configured_limit_bytes && budgets.available && mobile_memory.LowRamDevice()) {
+    // On 4-6 GB phones the driver reports most of the shared RAM as GPU
+    // budget, which lets textures crowd out the game and get the process
+    // killed. Bound the cache to a share of physical RAM instead.
+    for(uint32_t heap=0;heap<budgets.heap_count;++heap)
+      budgets.budget[heap]=std::min<uint64_t>(budgets.budget[heap],mobile_memory.LowRamTextureLimit());
+  }
   if(!configured_limit_bytes && mobile_memory.pressure()) {
     budgets.available=true;budgets.heap_count=native_texture_heap_count;budgets.usage=native_texture_usage;
     for(uint32_t heap=0;heap<budgets.heap_count;++heap)
