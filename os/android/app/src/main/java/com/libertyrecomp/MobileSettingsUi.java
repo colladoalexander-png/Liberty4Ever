@@ -47,6 +47,8 @@ final class MobileSettingsUi {
         new Choice("gta4_scenario_ped_density_scale","Scenario pedestrian density","1.25",true,.25,2,.05),
         new Choice("gta4_parked_car_density_scale","Parked car density","1.25",true,.25,2,.05),
         new Choice("gta4_streaming_budget_scale","Streaming memory budget","1.5",true,1,4,.25),
+        new Choice("gta4_model_lod_distance_scale","Model detail distance","1.0",false,.25,2,.05),
+        new Choice("gta4_native_texture_memory_limit_mb","Texture memory limit","0",true,"0","256","384","512","768","1024","1536"),
         new Choice("gta4_native_max_queued_frames","Queued frames","3",true,"1","2","3"),
         new Choice("gta4_native_pipeline_workers","Graphics shader workers","1",true,"1","2","3","4","5"),
         new Choice("gta4_native_startup_prepare_seconds","Preparation time limit","3",true,"0","3","5","10","20"),
@@ -138,7 +140,8 @@ final class MobileSettingsUi {
         if(c.key.startsWith("mnk_")||c.key.startsWith("gta4_touch_")||c.key.startsWith("gta4_phone_gyro"))return "Touch controls";
         if(c.key.equals("gta4_performance_overlay")||c.key.startsWith("gta4_overlay_"))return "Overlay";
         if(c.key.endsWith("_density_scale"))return "Graphics";
-        if(c.key.equals("gta4_streaming_budget_scale"))return "Performance";
+        if(c.key.equals("gta4_streaming_budget_scale")||c.key.equals("gta4_native_texture_memory_limit_mb"))return "Performance";
+        if(c.key.equals("gta4_model_lod_distance_scale"))return "Graphics";
         if(c.key.startsWith("ui_")||c.key.equals("gta4_safe_mode")||c.key.startsWith("android_")||(c.key.contains("pipeline_")||c.key.equals("gta4_native_pipeline_workers"))||c.key.contains("texture_disk")||c.key.contains("texture_reuse")||c.key.contains("startup_prepare")||c.key.contains("queued_frames")||c.key.contains("draw_distance")||c.key.equals("gta4_frame_limit"))return "Performance";
         if(c.key.contains("depth_clip")||c.key.contains("shadow")||c.key.contains("reflection"))return "Graphics";
         return "Video";
@@ -257,6 +260,8 @@ final class MobileSettingsUi {
             case "gta4_ped_density_scale":return "Scales how many walking pedestrians the game asks for. Lower values reduce CPU, animation and memory load. 1.0 is the original console density.";
             case "gta4_scenario_ped_density_scale":return "Scales pedestrians placed by scenarios (sitting, working, standing in groups). Lower values reduce CPU and memory load. 1.0 is the original console density.";
             case "gta4_parked_car_density_scale":return "Scales how many parked cars appear. Lower values reduce memory use and streaming. 1.0 is the original console density.";
+            case "gta4_model_lod_distance_scale":return "Moves the distance at which buildings, cars and props switch to simpler models. Lower values reduce GPU work and heat; higher values keep more detail in the distance. 1.0 is the original game.";
+            case "gta4_native_texture_memory_limit_mb":return "Caps the memory used by game textures. Auto follows the driver, and on phones with 6 GB of RAM or less it already keeps textures to about a tenth of RAM. A lower cap avoids the game being closed for lack of memory, at the cost of more texture reloading.";
             case "gta4_streaming_budget_scale":return "Multiplies the memory the game may use for streamed models and textures. Lower values use less RAM and suit 4-6 GB phones; higher values reduce pop-in but need more memory.";
             case "gta4_disable_tlad_film_grain":return "Controls the existing Lost and Damned grain shader. Other episodes may not contain this effect.";
             case "gta4_native_output_dither":return "Adds subtle noise to reduce color banding at presentation. Off can reveal gradients; it is not a texture-quality setting.";
@@ -357,6 +362,7 @@ final class MobileSettingsUi {
         if(key.equals("gta4_native_startup_prepare_seconds"))return value.equals("0")?"Skip":value+" seconds";
         if(key.equals("gta4_native_pipeline_workers"))return value+(value.equals("1")?" worker":" workers");
         if(key.equals("gta4_shadow_cascade_count"))return value.equals("0")?"Stock (5)":value;
+        if(key.equals("gta4_native_texture_memory_limit_mb"))return value.equals("0")?"Auto":value+" MB";
         if(value.equals("half"))return "Half size";if(value.equals("quarter"))return "Quarter size";
         if(value.equals("true"))return "On";if(value.equals("false"))return "Off";if(value.equals("fsr1"))return "FSR 1";
         if(value.equals("fxaa")||value.equals("smaa"))return value.toUpperCase(Locale.ROOT);

@@ -53,6 +53,8 @@ final class GraphicsPresets {
         v.put("gta4_scenario_ped_density_scale",density);
         v.put("gta4_parked_car_density_scale",density);
         v.put("gta4_streaming_budget_scale",new String[]{"1.0","1.25","1.5","2.0"}[tier]);
+        v.put("gta4_model_lod_distance_scale",new String[]{"0.6","0.8","1.0","1.25"}[tier]);
+        v.put("gta4_native_texture_memory_limit_mb",new String[]{"384","768","0","0"}[tier]);
         if(tier<=MEDIUM)v.put("android_thermal_guard","true");
         return v;
     }
