@@ -88,7 +88,7 @@ const std::set<std::string_view> mobile_settings={
   "gta4_touch_aim_hold_lock","gta4_touch_aim_hold_seconds",
   "android_thermal_guard","audio_adaptive_buffer","audio_mute","gta4_performance_overlay","gta4_overlay_position",
   "gta4_phone_gyro_mode","gta4_phone_gyro_sensitivity","gta4_phone_gyro_smoothing","gta4_phone_gyro_invert_x","gta4_phone_gyro_invert_y",
-  "gta4_native_pipeline_lookahead","gta4_native_smaa_quality","gta4_native_shadow_interval","gta4_reflection_capture_distance","gta4_dynamic_draw_distance"};
+  "gta4_native_pipeline_lookahead","gta4_native_smaa_quality","gta4_native_shadow_interval","gta4_reflection_capture_distance","gta4_dynamic_draw_distance","gta4_model_lod_distance_scale"};
 std::string JavaString(JNIEnv* env,jstring s) {
   if(!s)return {};
   const char* chars=env->GetStringUTFChars(s,nullptr);if(!chars)return {};
