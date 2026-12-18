@@ -31,6 +31,7 @@ final class MobileSettingsUi {
         new Choice("gta4_shadow_map_base_size","Shadow detail","256",true,"256","512","768","1024"),
         new Choice("gta4_shadow_distance_scale","Shadow distance","1.0",true,1,4,.25),
         new Choice("gta4_native_shadow_interval","Sun shadows","1",false,"0","1"),
+        new Choice("gta4_shadow_cascade_count","Shadow cascades","0",true,"0","1","2","3","4","5"),
         new Choice("gta4_reflection_resolution","Reflection resolution","original",true,"quarter","half","original","1080p","full"),
         new Choice("gta4_water_reflection_resolution","Water reflection resolution","inherit",true,"inherit","quarter","half","original","1080p","full"),
         new Choice("gta4_mirror_reflection_resolution","Mirror reflection resolution","inherit",true,"inherit","quarter","half","original","1080p","full"),
@@ -41,6 +42,11 @@ final class MobileSettingsUi {
         new Choice("gta4_disable_tlad_film_grain","Film grain (TLAD)","false",false,"false","true"),
         new Choice("gta4_native_output_dither","Output dithering","true",false,"true","false"),
         new Choice("gta4_motion_blur","Motion blur","false",false,"false","true"),
+        new Choice("gta4_traffic_density_scale","Traffic density","1.25",true,.25,2,.05),
+        new Choice("gta4_ped_density_scale","Pedestrian density","1.25",true,.25,2,.05),
+        new Choice("gta4_scenario_ped_density_scale","Scenario pedestrian density","1.25",true,.25,2,.05),
+        new Choice("gta4_parked_car_density_scale","Parked car density","1.25",true,.25,2,.05),
+        new Choice("gta4_streaming_budget_scale","Streaming memory budget","1.5",true,1,4,.25),
         new Choice("gta4_native_max_queued_frames","Queued frames","3",true,"1","2","3"),
         new Choice("gta4_native_pipeline_workers","Graphics shader workers","1",true,"1","2","3","4","5"),
         new Choice("gta4_native_startup_prepare_seconds","Preparation time limit","3",true,"0","3","5","10","20"),
@@ -131,6 +137,8 @@ final class MobileSettingsUi {
         if(c.key.startsWith("audio_")||c.key.equals("gta4_phone_rumble_strength"))return "Audio";
         if(c.key.startsWith("mnk_")||c.key.startsWith("gta4_touch_")||c.key.startsWith("gta4_phone_gyro"))return "Touch controls";
         if(c.key.equals("gta4_performance_overlay")||c.key.startsWith("gta4_overlay_"))return "Overlay";
+        if(c.key.endsWith("_density_scale"))return "Graphics";
+        if(c.key.equals("gta4_streaming_budget_scale"))return "Performance";
         if(c.key.startsWith("ui_")||c.key.equals("gta4_safe_mode")||c.key.startsWith("android_")||(c.key.contains("pipeline_")||c.key.equals("gta4_native_pipeline_workers"))||c.key.contains("texture_disk")||c.key.contains("texture_reuse")||c.key.contains("startup_prepare")||c.key.contains("queued_frames")||c.key.contains("draw_distance")||c.key.equals("gta4_frame_limit"))return "Performance";
         if(c.key.contains("depth_clip")||c.key.contains("shadow")||c.key.contains("reflection"))return "Graphics";
         return "Video";
@@ -191,6 +199,12 @@ final class MobileSettingsUi {
             state.category=selected[0];rows.removeAllViews();for(int i=0;i<categories.length;i++)ModernUi.selected(tabButtons.get(i),selected[0].equals(categories[i]));
             String query=search.getText().toString().trim().toLowerCase(Locale.ROOT);int count=0;
             if(selected[0].equals("Video")&&query.isEmpty()&&runtime!=null)rows.addView(ModernUi.text(a,"Active rendering: "+runtime.get("gta4_effective_upscaling"),12,ModernUi.MUTED));
+            if(selected[0].equals("Video")&&query.isEmpty())ModernUi.gridAction(a,rows,"Graphics presets",()->{
+                int recommended=GraphicsPresets.recommended(a,runtime==null?GpuInfo.renderer():"");
+                String[] labels=new String[GraphicsPresets.NAMES.length];for(int i=0;i<labels.length;i++)labels[i]=GraphicsPresets.label(i,recommended);
+                ModernUi.choose(a,"Graphics preset",labels,-1,tier->{for(Map.Entry<String,String> e:GraphicsPresets.values(tier).entrySet())if(KEYS.contains(e.getKey()))draft.put(e.getKey(),e.getValue());
+                    updatePending.run();render[0].run();Toast.makeText(a,GraphicsPresets.NAMES[tier]+" preset selected. Save to keep it; you can still adjust any setting.",Toast.LENGTH_LONG).show();});
+            });
             if(selected[0].equals("Overlay")&&query.isEmpty()){ModernUi.gridAction(a,rows,"Edit overlay",()->OverlayEditorUi.show(a,draft,()->{updatePending.run();render[0].run();rows.post(()->{View launch=rows.findViewWithTag("overlay-editor-launch");if(launch!=null)launch.requestFocus();});})).setTag("overlay-editor-launch");}
             if(selected[0].equals("Performance")&&query.isEmpty()&&runtime!=null)rows.addView(ModernUi.text(a,ThermalStatus.summary(runtime.get("gta4_thermal_status"),System.nanoTime(),false),12,ModernUi.ACCENT));
             if(selected[0].equals("Performance")&&query.isEmpty())ModernUi.gridAction(a,rows,"Balanced settings",()->{draft.put("android_gpu_turbo","false");draft.put("android_thermal_guard","true");draft.put("ui_battery_refresh","true");if(sustainedSupported(a))draft.put("ui_sustained","true");draft.put("audio_low_latency","false");updatePending.run();render[0].run();});
@@ -238,6 +252,12 @@ final class MobileSettingsUi {
     private static String activeAa(Runtime runtime){try{org.json.JSONObject info=new org.json.JSONObject(runtime.get("gta4_session_stats"));return "Active AA: "+info.optString("aa","waiting for sample")+" · "+info.optInt("scene_samples",1)+" samples";}catch(Exception error){return "Active AA: waiting for sample";}}
     static String guide(String key){
         switch(key){
+            case "gta4_shadow_cascade_count":return "How many shadow layers cover the distance around the camera. Fewer layers cost less GPU time; distant shadows become blurrier or disappear. Stock keeps the original 5.";
+            case "gta4_traffic_density_scale":return "Scales how many moving cars the game asks for. Lower values reduce CPU, physics and memory load. 1.0 is the original console density.";
+            case "gta4_ped_density_scale":return "Scales how many walking pedestrians the game asks for. Lower values reduce CPU, animation and memory load. 1.0 is the original console density.";
+            case "gta4_scenario_ped_density_scale":return "Scales pedestrians placed by scenarios (sitting, working, standing in groups). Lower values reduce CPU and memory load. 1.0 is the original console density.";
+            case "gta4_parked_car_density_scale":return "Scales how many parked cars appear. Lower values reduce memory use and streaming. 1.0 is the original console density.";
+            case "gta4_streaming_budget_scale":return "Multiplies the memory the game may use for streamed models and textures. Lower values use less RAM and suit 4-6 GB phones; higher values reduce pop-in but need more memory.";
             case "gta4_disable_tlad_film_grain":return "Controls the existing Lost and Damned grain shader. Other episodes may not contain this effect.";
             case "gta4_native_output_dither":return "Adds subtle noise to reduce color banding at presentation. Off can reveal gradients; it is not a texture-quality setting.";
             case "ui_battery_refresh":return "Requests the lowest display refresh rate that matches the frame cap evenly, where Android supports it. Can reduce display power use. Off prefers the highest matching rate. The phone may decline a request.";
@@ -336,6 +356,7 @@ final class MobileSettingsUi {
         if(key.equals("gta4_performance_overlay"))return value.equals("fps")?"FPS":value.equals("detailed")?"Detailed":"Off";
         if(key.equals("gta4_native_startup_prepare_seconds"))return value.equals("0")?"Skip":value+" seconds";
         if(key.equals("gta4_native_pipeline_workers"))return value+(value.equals("1")?" worker":" workers");
+        if(key.equals("gta4_shadow_cascade_count"))return value.equals("0")?"Stock (5)":value;
         if(value.equals("half"))return "Half size";if(value.equals("quarter"))return "Quarter size";
         if(value.equals("true"))return "On";if(value.equals("false"))return "Off";if(value.equals("fsr1"))return "FSR 1";
         if(value.equals("fxaa")||value.equals("smaa"))return value.toUpperCase(Locale.ROOT);
