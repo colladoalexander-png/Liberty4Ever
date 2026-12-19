@@ -27,8 +27,10 @@ android {
         // 28: ASharedMemory (26) for guest memory and AAudio (27) for audio.
         minSdk        = 29
         targetSdk     = 35
-        versionCode = 40
-        versionName   = "0.5.9.3-xhyn-r2-test12"
+        // Liberty4Ever version: versionName "MAJOR.MINOR", versionCode MAJOR*100+MINOR.
+        // Keep both literal: os/android/scripts/package_release.py reads them.
+        versionCode = 104
+        versionName   = "1.4"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
