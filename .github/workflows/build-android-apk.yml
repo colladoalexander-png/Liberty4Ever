@@ -126,9 +126,11 @@ jobs:
           else
             echo "ARCH_FLAGS=-march=armv8-a -moutline-atomics -fno-emulated-tls" >> "$GITHUB_ENV"
           fi
+          # APK name: Liberty4Ever-<version>-<architecture>.apk. Only the
+          # instrumented profiling build is marked, so it is never mistaken
+          # for a normal release.
           SUFFIX="$CPU_TARGET"
-          [ "$PGO_MODE" = "generate" ] && SUFFIX="$SUFFIX-pgo-recorder"
-          [ "$PGO_MODE" = "use" ] && SUFFIX="$SUFFIX-pgo"
+          [ "$PGO_MODE" = "generate" ] && SUFFIX="$SUFFIX-recorder"
           echo "APK_SUFFIX=$SUFFIX" >> "$GITHUB_ENV"
           VERSION=$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' os/android/app/build.gradle.kts | head -1)
           if [ -z "$VERSION" ]; then echo "::error::versionName not found in build.gradle.kts"; exit 1; fi
