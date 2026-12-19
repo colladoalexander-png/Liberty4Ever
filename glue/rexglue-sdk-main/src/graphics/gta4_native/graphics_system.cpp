@@ -153,7 +153,7 @@
 
 REXCVAR_DEFINE_BOOL(gta4_native_texture_reuse_extended,false,"GTA IV/Performance","Retain age-evicted textures longer only below existing soft memory limits");
 REXCVAR_DEFINE_INT32(gta4_native_pipeline_workers,1,"GTA IV/Performance","Background graphics compiler workers; additional workers may increase heat").range(1,5).lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
-REXCVAR_DEFINE_INT32(gta4_native_startup_prepare_seconds,3,"GTA IV/Performance","Bounded preparation of learned pipeline shaders before gameplay; zero skips").range(0,20);
+REXCVAR_DEFINE_INT32(gta4_native_startup_prepare_seconds,10,"GTA IV/Performance","Bounded preparation of learned pipeline shaders before gameplay; zero skips").range(0,20);
 REXCVAR_DEFINE_BOOL(gta4_native_preparation_cancel,false,"GTA IV/Status","Skip remaining startup graphics preparation");
 REXCVAR_DEFINE_STRING(gta4_native_preparation_status,"","GTA IV/Status","Known startup work, not every game shader");
 REXCVAR_DEFINE_BOOL(gta4_native_depth_clip_fallback,false,"GTA IV/Compatibility","Experimental ordinary depth clipping on devices without depthClamp");
@@ -17695,45 +17695,59 @@ void Gta4NativeGraphicsSystem::LoadNativePipelineRecipes() {
   if (!native_pipeline_compiler_ || native_pipeline_cache_path_.empty()) {
     return;
   }
-  auto path = native_pipeline_cache_path_;
-  path += ".recipes";
-  const auto bytes = ReadBinaryFile(path);
-  if(!bytes){
-    REXLOG_INFO("pipeline-recipes: no readable learned recipe file; effects will be learned on demand");return;
-  }
-  if (bytes->size() < sizeof(NativePipelineRecipeFileHeader) || bytes->size() > 16777216) {
-    REXLOG_WARN("pipeline-recipes: rejected file size={}; effects will be relearned",bytes->size());return;
-  }
-  NativePipelineRecipeFileHeader header{};
-  std::memcpy(&header, bytes->data(), sizeof(header));
-  const size_t payload_size = bytes->size() - sizeof(header);
-  if (header.schema != 1 || header.build != NativePipelineRecipeBuildIdentity() ||
-      header.record_size != sizeof(NativePipelineCompilerState::Record) ||
-      header.count > NativePipelineCompilerState::kMaximumRecipes ||
-      payload_size != header.count * sizeof(NativePipelineCompilerState::Record) ||
-      header.checksum != XXH3_64bits(bytes->data() + sizeof(header), payload_size)) {
-    REXLOG_WARN("pipeline-recipes: incompatible or corrupt learned recipe file; effects will be relearned");
-    return;
-  }
-  size_t accepted=0,rejected=0;
-  for (size_t offset = sizeof(header); offset < bytes->size();
-       offset += sizeof(NativePipelineCompilerState::Record)) {
-    NativePipelineCompilerState::Record record{};
-    std::memcpy(&record, bytes->data() + offset, sizeof(record));
-    NativePipelineRecipe recipe;
-    recipe.data = record.recipe;
-    if (recipe.Valid() && record.recipe.indexed_descriptors == record.key.indexed_descriptors) {
-      // Preserve unresolved recipes in every checkpoint. A shader need not be
-      // registered yet (or this descriptor backend selected yet) to retain its
-      // learned recipe for a later loading boundary.
-      std::lock_guard lock(native_pipeline_compiler_->records_mutex);
-      if (native_pipeline_compiler_->records.emplace(record.key, record.recipe).second) {
-        native_pipeline_compiler_->replay.push_back(record);
-        ++accepted;
-      }
-    }else ++rejected;
-  }
-  REXLOG_INFO("pipeline-recipes: loaded={} rejected={} (exact learned variants; shader compatibility is checked during replay)",accepted,rejected);
+  // Learned recipes from this device's earlier sessions come first, then the
+  // shared seed pack the app ships next to them (seed.recipes in the title's
+  // cache folder). Recipes hold guest shader hashes and fixed-function state
+  // only, so a seed learned on another device replays here; duplicates are
+  // skipped and unresolved entries simply wait like any learned recipe.
+  const auto load = [this](const std::filesystem::path& path, const char* source, bool required) {
+    const auto bytes = ReadBinaryFile(path);
+    if(!bytes){
+      if(required)REXLOG_INFO("pipeline-recipes: no readable learned recipe file; effects will be learned on demand");
+      return;
+    }
+    if (bytes->size() < sizeof(NativePipelineRecipeFileHeader) || bytes->size() > 16777216) {
+      REXLOG_WARN("pipeline-recipes: rejected {} file size={}; effects will be relearned",source,bytes->size());return;
+    }
+    NativePipelineRecipeFileHeader header{};
+    std::memcpy(&header, bytes->data(), sizeof(header));
+    const size_t payload_size = bytes->size() - sizeof(header);
+    if (header.schema != 1 || header.build != NativePipelineRecipeBuildIdentity() ||
+        header.record_size != sizeof(NativePipelineCompilerState::Record) ||
+        header.count > NativePipelineCompilerState::kMaximumRecipes ||
+        payload_size != header.count * sizeof(NativePipelineCompilerState::Record) ||
+        header.checksum != XXH3_64bits(bytes->data() + sizeof(header), payload_size)) {
+      REXLOG_WARN("pipeline-recipes: incompatible or corrupt {} recipe file; effects will be relearned",source);
+      return;
+    }
+    size_t accepted=0,rejected=0,duplicate=0;
+    for (size_t offset = sizeof(header); offset < bytes->size();
+         offset += sizeof(NativePipelineCompilerState::Record)) {
+      NativePipelineCompilerState::Record record{};
+      std::memcpy(&record, bytes->data() + offset, sizeof(record));
+      NativePipelineRecipe recipe;
+      recipe.data = record.recipe;
+      if (recipe.Valid() && record.recipe.indexed_descriptors == record.key.indexed_descriptors) {
+        // Preserve unresolved recipes in every checkpoint. A shader need not be
+        // registered yet (or this descriptor backend selected yet) to retain its
+        // learned recipe for a later loading boundary.
+        std::lock_guard lock(native_pipeline_compiler_->records_mutex);
+        if (native_pipeline_compiler_->records.size() >= NativePipelineCompilerState::kMaximumRecipes) {
+          ++rejected;
+        } else if (native_pipeline_compiler_->records.emplace(record.key, record.recipe).second) {
+          native_pipeline_compiler_->replay.push_back(record);
+          ++accepted;
+        } else {
+          ++duplicate;
+        }
+      }else ++rejected;
+    }
+    REXLOG_INFO("pipeline-recipes: source={} loaded={} duplicate={} rejected={} (exact learned variants; shader compatibility is checked during replay)",source,accepted,duplicate,rejected);
+  };
+  auto learned = native_pipeline_cache_path_;
+  learned += ".recipes";
+  load(learned, "learned", true);
+  load(native_pipeline_cache_path_.parent_path() / "seed.recipes", "seed", false);
 }
 
 void Gta4NativeGraphicsSystem::ReplayNativePipelineRecipes() {
