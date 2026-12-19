@@ -37,8 +37,11 @@ final class GraphicsPresets {
         v.put("gta4_draw_distance_scale",new String[]{"0.6","0.75","0.9","1.1"}[tier]);
         v.put("gta4_native_shadow_interval",tier==LOW?"0":"1");
         v.put("gta4_shadow_cascade_count",new String[]{"2","3","0","0"}[tier]);
-        v.put("gta4_shadow_map_base_size",new String[]{"256","256","512","1024"}[tier]);
-        v.put("gta4_shadow_distance_scale",new String[]{"1.0","1.0","1.5","2.0"}[tier]);
+        // Measured on an Adreno 750: 512 base size, 1.5 distance and all cascades cost
+        // ~7.9 ms of GPU time per frame versus ~0.3 ms at 256 / 1.0. Keep High at
+        // 256 / 1.0 and leave the heavier combination to Ultra only.
+        v.put("gta4_shadow_map_base_size",new String[]{"256","256","256","512"}[tier]);
+        v.put("gta4_shadow_distance_scale",new String[]{"1.0","1.0","1.0","1.5"}[tier]);
         v.put("gta4_reflection_resolution",new String[]{"quarter","half","original","1080p"}[tier]);
         v.put("gta4_water_reflection_resolution","inherit");
         v.put("gta4_mirror_reflection_resolution","inherit");
