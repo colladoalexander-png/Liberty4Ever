@@ -364,7 +364,18 @@ public class LibertyActivity extends SDLActivity {
         }
         if(request==REQUEST_TOUCH_EDITOR){if(result==RESULT_OK)nativeReloadTouchLayout();restoreAfterEditor();hideSystemBars();}
     }
-    void quitForRestart(){ DebugLog.note("Quit for settings restart"); DebugLog.stop(); finishAffinity(); }
+    /** Restarts the game with the same launch mode so restart-only settings apply. */
+    void restartForSettings(){
+        DebugLog.note("Restart for settings");DebugLog.stop();
+        Intent mine=getIntent();int mode=-1;
+        if(mine.getBooleanExtra(EXTRA_DEBUG_LOG,false))mode=mine.getBooleanExtra(EXTRA_RENDERER_CAPTURE,false)?3:mine.getBooleanExtra(EXTRA_BENCHMARK,false)?2:mine.getBooleanExtra(EXTRA_INPUT_TRACE,false)?1:0;
+        Intent launcher=new Intent(this,LauncherActivity.class);launcher.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_NEW_TASK);
+        launcher.putExtra(LauncherActivity.EXTRA_RESTART_GAME,true);launcher.putExtra(LauncherActivity.EXTRA_RESTART_DEBUG_MODE,mode);
+        startActivity(launcher);finish();
+        // The launcher ends this separate game process before starting a new
+        // one; this is a fallback in case it has not done so yet.
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->android.os.Process.killProcess(android.os.Process.myPid()),1500);
+    }
     private void confirmQuit() {
         ModernUi.builder(this).setTitle("Quit to launcher?")
             .setMessage("Unsaved game progress will be lost.").setNegativeButton("Cancel",(d,w)->showGameMenu())
@@ -521,6 +532,7 @@ public class LibertyActivity extends SDLActivity {
         mDataRoot = dataRoot;
         configureDriverChoice(dataRoot);
         try{MobileConfig.ensureDefaults(MobileConfig.file(dataRoot));PendingSettings.activate(dataRoot);}catch(IOException e){throw new IllegalStateException("Cannot prepare settings",e);}
+        PipelineSeed.install(this,dataRoot);
         mXboxTouch=TouchLayoutSettings.xbox(dataRoot);
         mDebugLog=getIntent()!=null && getIntent().getBooleanExtra(EXTRA_DEBUG_LOG,false);
         if(mDebugLog) {

@@ -134,6 +134,25 @@ public class LauncherActivity extends Activity {
         // `am start ... --ez play true` (the development scripts) goes
         // straight into the game with the current driver choice.
         if (savedInstanceState == null && getIntent().getBooleanExtra("play", false)) play(false);
+        else if (savedInstanceState == null) restartIfRequested(getIntent());
+    }
+
+    static final String EXTRA_RESTART_GAME="restart_game",EXTRA_RESTART_DEBUG_MODE="restart_debug_mode";
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        restartIfRequested(intent);
+    }
+
+    /** The game asked to be restarted so restart-only settings take effect. */
+    private void restartIfRequested(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(EXTRA_RESTART_GAME, false)) return;
+        intent.removeExtra(EXTRA_RESTART_GAME);
+        int mode = intent.getIntExtra(EXTRA_RESTART_DEBUG_MODE, -1);
+        toast("Restarting to apply settings...");
+        if (mode >= 0) { mDebugMode = mode; play(true); } else play(false);
     }
 
     @Override

@@ -35,7 +35,9 @@ final class GraphicsPresets {
         if(tier<=MEDIUM)v.put("gta4_frame_limit","30");
         v.put("gta4_dynamic_draw_distance","true");
         v.put("gta4_draw_distance_scale",new String[]{"0.6","0.75","0.9","1.1"}[tier]);
-        v.put("gta4_native_shadow_interval",tier==LOW?"0":"1");
+        // Sun shadows redraw every N frames: ~1/N of the per-frame cost (about 5 ms
+        // per frame on an Adreno 750 when drawn every frame).
+        v.put("gta4_native_shadow_interval",new String[]{"0","3","2","1"}[tier]);
         v.put("gta4_shadow_cascade_count",new String[]{"2","3","0","0"}[tier]);
         // Measured on an Adreno 750: 512 base size, 1.5 distance and all cascades cost
         // ~7.9 ms of GPU time per frame versus ~0.3 ms at 256 / 1.0. Keep High at

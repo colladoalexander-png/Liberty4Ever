@@ -28,9 +28,10 @@ final class MobileSettingsUi {
         new Choice("gta4_frame_limit","Frame limit","30",false,"0","20","24","25","30","40","45","60","90","120"),
         new Choice("gta4_dynamic_draw_distance","Adaptive draw distance","true",false,"true","false"),
         new Choice("gta4_draw_distance_scale","Draw distance","0.85",false,.5,1.5,.05),
+        new Choice("gta4_model_lod_distance_scale","Model detail distance","1.0",false,.25,2,.05),
         new Choice("gta4_shadow_map_base_size","Shadow detail","256",true,"256","512","768","1024"),
         new Choice("gta4_shadow_distance_scale","Shadow distance","1.0",true,1,4,.25),
-        new Choice("gta4_native_shadow_interval","Sun shadows","1",false,"0","1"),
+        new Choice("gta4_native_shadow_interval","Sun shadows","1",false,"0","1","2","3"),
         new Choice("gta4_shadow_cascade_count","Shadow cascades","0",true,"0","1","2","3","4","5"),
         new Choice("gta4_reflection_resolution","Reflection resolution","original",true,"quarter","half","original","1080p","full"),
         new Choice("gta4_water_reflection_resolution","Water reflection resolution","inherit",true,"inherit","quarter","half","original","1080p","full"),
@@ -47,11 +48,10 @@ final class MobileSettingsUi {
         new Choice("gta4_scenario_ped_density_scale","Scenario pedestrian density","1.25",true,.25,2,.05),
         new Choice("gta4_parked_car_density_scale","Parked car density","1.25",true,.25,2,.05),
         new Choice("gta4_streaming_budget_scale","Streaming memory budget","1.5",true,1,4,.25),
-        new Choice("gta4_model_lod_distance_scale","Model detail distance","1.0",false,.25,2,.05),
         new Choice("gta4_native_texture_memory_limit_mb","Texture memory limit","0",true,"0","256","384","512","768","1024","1536"),
         new Choice("gta4_native_max_queued_frames","Queued frames","3",true,"1","2","3"),
         new Choice("gta4_native_pipeline_workers","Graphics shader workers","1",true,"1","2","3","4","5"),
-        new Choice("gta4_native_startup_prepare_seconds","Preparation time limit","3",true,"0","3","5","10","20"),
+        new Choice("gta4_native_startup_prepare_seconds","Preparation time limit","10",true,"0","3","5","10","20"),
         new Choice("gta4_native_texture_reuse_extended","Longer texture reuse","false",false,"true","false"),
         new Choice("gta4_native_depth_clip_fallback","Allow ordinary depth clipping (experimental)","false",false,"true","false"),
         new Choice("gta4_native_pipeline_prewarm","Pipeline preparation","true",true,"true","false"),
@@ -141,7 +141,7 @@ final class MobileSettingsUi {
         if(c.key.equals("gta4_performance_overlay")||c.key.startsWith("gta4_overlay_"))return "Overlay";
         if(c.key.endsWith("_density_scale"))return "Graphics";
         if(c.key.equals("gta4_streaming_budget_scale")||c.key.equals("gta4_native_texture_memory_limit_mb"))return "Performance";
-        if(c.key.equals("gta4_model_lod_distance_scale"))return "Graphics";
+        if(c.key.equals("gta4_model_lod_distance_scale"))return "Performance";
         if(c.key.startsWith("ui_")||c.key.equals("gta4_safe_mode")||c.key.startsWith("android_")||(c.key.contains("pipeline_")||c.key.equals("gta4_native_pipeline_workers"))||c.key.contains("texture_disk")||c.key.contains("texture_reuse")||c.key.contains("startup_prepare")||c.key.contains("queued_frames")||c.key.contains("draw_distance")||c.key.equals("gta4_frame_limit"))return "Performance";
         if(c.key.contains("depth_clip")||c.key.contains("shadow")||c.key.contains("reflection"))return "Graphics";
         return "Video";
@@ -325,7 +325,7 @@ final class MobileSettingsUi {
             case "gta4_draw_distance_scale":return "Controls how far scenery is drawn. Lower values reduce CPU and GPU work but make distant objects appear later.";
             case "gta4_shadow_map_base_size":return "Resolution of each shadow tile. The full atlas contains several tiles. Higher values sharpen shadows and increase GPU memory and work.";
             case "gta4_shadow_distance_scale":return "Controls how far shadows extend. Longer distances add work and spread the available shadow detail across a larger area.";
-            case "gta4_native_shadow_interval":return "Turns sun shadows on or off. Off reduces work but removes directional shadows.";
+            case "gta4_native_shadow_interval":return "How often the sun shadow map is redrawn. Every frame looks best. Every 2 or 3 frames costs about a half or a third as much, but shadows of fast-moving cars can trail slightly. Off removes sun shadows completely.";
             case "gta4_reflection_resolution":return "Base size of reflected scenes. Half and Quarter reduce each dimension of the original reflection, saving GPU work and memory with less detail. Higher settings cost more.";
             case "gta4_water_reflection_resolution":return "Resolution of water reflections. Inherit uses the base reflection setting.";
             case "gta4_mirror_reflection_resolution":return "Resolution of mirror reflections. Inherit uses the base reflection setting.";
@@ -367,7 +367,7 @@ final class MobileSettingsUi {
         if(value.equals("true"))return "On";if(value.equals("false"))return "Off";if(value.equals("fsr1"))return "FSR 1";
         if(value.equals("fxaa")||value.equals("smaa"))return value.toUpperCase(Locale.ROOT);
         if(key.equals("gta4_frame_limit"))return value.equals("0")?"Unlimited":value+" FPS";
-        if(key.equals("gta4_native_shadow_interval"))return value.equals("0")?"Off":value.equals("1")?"On":"Every "+value+" frames";
+        if(key.equals("gta4_native_shadow_interval"))return value.equals("0")?"Off":value.equals("1")?"Every frame":"Every "+value+" frames";
         if(key.endsWith("_interval"))return value.equals("0")?"Off":value.equals("1")?"Every frame":"Every "+value+" frames";
         if(key.equals("gta4_present_mode"))return value.equals("vsync")?"On":"Off";
         if(value.equals("854x480"))return "480p";
