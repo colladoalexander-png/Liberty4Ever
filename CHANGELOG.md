@@ -19,13 +19,16 @@ Liberty4Ever continues the work of **vaduur** (LibertyRecompAndroid) and **XHYN*
 
 Two builds are published for every version:
 
-- **`armv8.2-pgo`**: optimized for recent phones (Snapdragon 855 / Exynos 9820 / Dimensity 1000 and newer).
-- **`generic-pgo`**: works on any 64-bit phone. **Use this one on entry-level phones.**
+- **`armv8.2`**: optimized for recent phones (Snapdragon 855 / Exynos 9820 / Dimensity 1000 and newer).
+- **`generic`**: works on any 64-bit phone. **Use this one on entry-level phones.**
+
+From v1.5 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for example `Liberty4Ever-v1.5-armv8.2.apk`. Builds up to v1.4 carry an extra `-pgo` in the name; it's the same optimized build.
 
 ---
 
 ## 🔜 Next
 
+- **Simpler APK names** (from v1.5): `Liberty4Ever-v1.5-armv8.2.apk` and `Liberty4Ever-v1.5-generic.apk`. The builds are still optimized, the name just drops "-pgo".
 - **Model detail distance, live test**: confirm in game that changing it while playing switches models at once.
 - **Fewer draw calls**: scene geometry still costs about 4 ms per frame even on Low, so the next big gains are in how the renderer submits objects.
 - **Mali support**: fixes based on reports from testers with Mali GPUs.
