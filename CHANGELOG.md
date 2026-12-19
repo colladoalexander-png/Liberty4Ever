@@ -24,12 +24,29 @@ Two builds are published for every version:
 
 ---
 
-## 🔜 v1.4 — In progress
+## 🔜 Next
 
-- **Sun shadows every 2 or 3 frames**: new options that roughly halve the cost of sun shadows. Medium will use every 3 frames and High every 2.
-- **Model detail distance** moves next to Draw distance, where it's easier to find.
-- **Version numbers** in the APK file name, the launcher and the reports.
-- **Shader pack (planned)**: a list of known effects bundled in the app, so graphics are prepared before playing instead of stuttering the first time they appear.
+- **Model detail distance, live test**: confirm in game that changing it while playing switches models at once.
+- **Fewer draw calls**: scene geometry still costs about 4 ms per frame even on Low, so the next big gains are in how the renderer submits objects.
+- **Mali support**: fixes based on reports from testers with Mali GPUs.
+
+---
+
+## v1.4 — December 19, 2026
+
+### Added
+- **Version numbers everywhere**: the APK is now named `Liberty4Ever-v1.4-<build>.apk`, and the launcher and reports show **v1.4**.
+- **Shader pack**: the app now ships a list of **412 graphics effects** already learned while playing. On first launch the game prepares them before gameplay, so they don't stutter the first time they appear. Effects that aren't in the pack are still learned while you play and prepared on the next launch.
+- **Restart button**: after changing a setting that needs a restart during gameplay, the dialog now offers **Restart** and **Later**. *Restart* reopens the game straight away, with the same logging mode, and applies the new settings. In the launcher, settings simply apply on the next *Play*.
+- **Sun shadows every 2 or 3 frames**: new options in *Settings → Graphics → Sun shadows*. Redrawing them every 2 frames costs about half as much as every frame; shadows of fast-moving cars can trail slightly.
+
+### Changed
+- **Presets use the new shadow options**: Low = off, Medium = every 3 frames, High = every 2 frames, Ultra = every frame.
+- **Model detail distance** now sits right below **Draw distance** in *Settings → Performance*.
+- **Graphics preparation time** at startup now defaults to **10 seconds** (was 3), so the shader pack can finish on first launch. When everything is already prepared it still takes under a second.
+
+### Upgrading
+- v1.4 installs over v1.0–v1.3 without losing saves or settings.
 
 ---
 
