@@ -22,13 +22,12 @@ Two builds are published for every version:
 - **`armv8.2`**: optimized for recent phones (Snapdragon 855 / Exynos 9820 / Dimensity 1000 and newer).
 - **`generic`**: works on any 64-bit phone. **Use this one on entry-level phones.**
 
-From v1.5 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for example `Liberty4Ever-v1.5-armv8.2.apk`. Builds up to v1.4 carry an extra `-pgo` in the name; it's the same optimized build.
+From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for example `Liberty4Ever-v1.4-armv8.2.apk`. Both are optimized (PGO) builds.
 
 ---
 
 ## 🔜 Next
 
-- **Simpler APK names** (from v1.5): `Liberty4Ever-v1.5-armv8.2.apk` and `Liberty4Ever-v1.5-generic.apk`. The builds are still optimized, the name just drops "-pgo".
 - **Model detail distance, live test**: confirm in game that changing it while playing switches models at once.
 - **Fewer draw calls**: scene geometry still costs about 4 ms per frame even on Low, so the next big gains are in how the renderer submits objects.
 - **Mali support**: fixes based on reports from testers with Mali GPUs.
@@ -38,7 +37,7 @@ From v1.5 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
 ## v1.4 — December 19, 2026
 
 ### Added
-- **Version numbers everywhere**: the APK is now named `Liberty4Ever-v1.4-<build>.apk`, and the launcher and reports show **v1.4**.
+- **Version numbers everywhere**: the APKs are now named `Liberty4Ever-v1.4-armv8.2.apk` and `Liberty4Ever-v1.4-generic.apk`, and the launcher and reports show **v1.4**.
 - **Shader pack**: the app now ships a list of **412 graphics effects** already learned while playing. On first launch the game prepares them before gameplay, so they don't stutter the first time they appear. Effects that aren't in the pack are still learned while you play and prepared on the next launch.
 - **Restart button**: after changing a setting that needs a restart during gameplay, the dialog now offers **Restart** and **Later**. *Restart* reopens the game straight away, with the same logging mode, and applies the new settings. In the launcher, settings simply apply on the next *Play*.
 - **Sun shadows every 2 or 3 frames**: new options in *Settings → Graphics → Sun shadows*. Redrawing them every 2 frames costs about half as much as every frame; shadows of fast-moving cars can trail slightly.
