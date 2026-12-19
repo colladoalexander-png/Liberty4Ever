@@ -130,6 +130,9 @@ jobs:
           [ "$PGO_MODE" = "generate" ] && SUFFIX="$SUFFIX-pgo-recorder"
           [ "$PGO_MODE" = "use" ] && SUFFIX="$SUFFIX-pgo"
           echo "APK_SUFFIX=$SUFFIX" >> "$GITHUB_ENV"
+          VERSION=$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' os/android/app/build.gradle.kts | head -1)
+          if [ -z "$VERSION" ]; then echo "::error::versionName not found in build.gradle.kts"; exit 1; fi
+          echo "APP_VERSION=v$VERSION" >> "$GITHUB_ENV"
 
       - name: Configure game
         run: |
@@ -170,11 +173,11 @@ jobs:
           python3 os/android/scripts/package_release.py \
             --keystore "$RUNNER_TEMP/release.p12" \
             --password-file "$RUNNER_TEMP/password.txt" \
-            --output "out/Liberty4Ever-${GITHUB_SHA::7}-${APK_SUFFIX}.apk"
+            --output "out/Liberty4Ever-${APP_VERSION}-${APK_SUFFIX}.apk"
           rm -f "$RUNNER_TEMP/release.p12" "$RUNNER_TEMP/password.txt"
 
       - uses: actions/upload-artifact@v6
         with:
-          name: Liberty4Ever-${{ env.APK_SUFFIX }}
+          name: Liberty4Ever-${{ env.APP_VERSION }}-${{ env.APK_SUFFIX }}
           path: out/Liberty4Ever-*.apk
           retention-days: 30
