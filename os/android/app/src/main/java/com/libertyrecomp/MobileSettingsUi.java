@@ -265,7 +265,7 @@ final class MobileSettingsUi {
             case "gta4_streaming_budget_scale":return "Multiplies the memory the game may use for streamed models and textures. Lower values use less RAM and suit 4-6 GB phones; higher values reduce pop-in but need more memory.";
             case "gta4_disable_tlad_film_grain":return "Controls the existing Lost and Damned grain shader. Other episodes may not contain this effect.";
             case "gta4_native_output_dither":return "Adds subtle noise to reduce color banding at presentation. Off can reveal gradients; it is not a texture-quality setting.";
-            case "ui_battery_refresh":return "Requests the lowest display refresh rate that matches the frame cap evenly, where Android supports it. Can reduce display power use. Off prefers the highest matching rate. The phone may decline a request.";
+            case "ui_battery_refresh":return "Requests the lowest display refresh rate that matches the frame cap evenly and is at least twice the cap (60 Hz for 30 FPS), where Android supports it, so a late frame does not drop the game to half its frame rate. Can reduce display power use. Off prefers the highest matching rate. The phone may decline a request.";
             case "ui_reduce_motion":return "Disables menu entrance, press and artwork movement. Android system animation settings are respected too.";
             case "ui_sustained":return "Asks Android for steadier sustained performance where supported. Disabled on phones that report no support. Applies when a new game process starts.";
             case "gta4_safe_mode":return "Turns off registered optional speed shortcuts for troubleshooting after restart. This can lower performance.";

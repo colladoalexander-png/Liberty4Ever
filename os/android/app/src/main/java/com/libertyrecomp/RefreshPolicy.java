@@ -11,6 +11,13 @@ final class RefreshPolicy {
                 if(Math.abs(multiple-Math.round(multiple))<0.025f)best=battery?(best==0?hz:Math.min(best,hz)):Math.max(best,hz);
             }
         }
+        if(battery&&cap>0&&cap<=30.5f&&best>0&&best+0.5f<2*cap) {
+            // A screen at exactly the cap (30 Hz for 30 FPS) turns every slightly late
+            // frame into a full extra refresh (15 FPS). Keep the lowest multiple of at
+            // least twice the cap when the phone has one.
+            float doubled=surfaceRate(rates,cap,0);
+            if(doubled>=2*cap-0.5f)best=doubled;
+        }
         return best>0?best:maximum;
     }
     /**
