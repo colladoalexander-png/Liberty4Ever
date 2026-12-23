@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "note": "GPU driver packages fetched at build time from their official release pages. Each file is checked against its SHA-256 before it goes into the APK. Drivers already committed under app/src/main/assets/drivers are not listed here.",
+  "drivers": [
+    {
+      "id": "turnip_r4",
+      "file": "Turnip_v27.0.0-R4.zip",
+      "url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v27-r4/Turnip_v27.0.0-R4.zip",
+      "sha256": "d4405b137f5938ee5de11f70a718bd81786d1607420e205d62ad35d63ea4aed6",
+      "source": "StevenMXZ/Adreno-Tools-Drivers v27-r4 (Mesa upstream, Vulkan 1.4.370)",
+      "license": "MIT (Mesa)"
+    },
+    {
+      "id": "turnip_r4_oneui",
+      "file": "Turnip_v27.0.0-R4-Oneui.zip",
+      "url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v27-r4/Turnip_v27.0.0-R4-Oneui.zip",
+      "sha256": "d76551863ced6e311bbaa906ba1213a09573b3f33b608f09f9de97fed1c6de51",
+      "source": "StevenMXZ/Adreno-Tools-Drivers v27-r4, One UI variant",
+      "license": "MIT (Mesa)",
+      "inspect_only": true
+    },
+    {
+      "id": "turnip_r4_unified",
+      "file": "Turnip_v27.0.0-R4-Unified.zip",
+      "url": "https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/download/v27-r4/Turnip_v27.0.0-R4-Unified.zip",
+      "sha256": "ca48c45e297cd8d946d07eadb06758d861d710fd58747b379357849f7218fb4e",
+      "source": "StevenMXZ/Adreno-Tools-Drivers v27-r4, unified variant",
+      "license": "MIT (Mesa)",
+      "inspect_only": true
+    },
+    {
+      "id": "panvk_2631",
+      "file": "Mesa-PanVK-Android-v26.3.1-795ca7ff-adrenotools.zip",
+      "url": "https://github.com/zenithblue-oss/panvk-kbase-android/releases/download/panvk-kbase-v26.3.1/Mesa-PanVK-Android-v26.3.1-795ca7ff-adrenotools.zip",
+      "sha256": "7e2e9987bbebefb06f52b2570e61e6208503d4d3a10a395b97aea9b6e1fad9e4",
+      "source": "zenithblue-oss/panvk-kbase-android panvk-kbase-v26.3.1 (Mesa 26.3.0-devel git-795ca7ff3e)",
+      "license": "MIT (Mesa)"
+    },
+    {
+      "id": "radv195",
+      "file": "radv-xclipse-27.0.0-devel-1fb017b.zip",
+      "url": "https://github.com/JimVulkan/radv-xclipse/releases/download/v1.9.5/radv-xclipse-27.0.0-devel-1fb017b.zip",
+      "sha256": "fb3e499f9f15ace690423a983f07cb40d7288384895f64a286ba75aed141f216",
+      "source": "JimVulkan/radv-xclipse v1.9.5 (Mesa 27.0.0-devel 1fb017b)",
+      "license": "MIT (Mesa) and others, see NOTICE.txt in the package"
+    }
+  ]
+}
