@@ -1,0 +1,10 @@
+Unmodified StevenMXZ Turnip v27.0.0-R4 Android archive (Turnip_v27.0.0-R4.zip),
+SHA-256 d4405b137f5938ee5de11f70a718bd81786d1607420e205d62ad35d63ea4aed6.
+Release: https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/tag/v27-r4
+Built from upstream Mesa (https://gitlab.freedesktop.org/mesa/mesa), commit
+da3f9ea9b11fc3cf1967a4893a6a78d284652d52, Vulkan 1.4.370.
+Credits: the Mesa Project and StevenMXZ. Mesa components keep their original
+licenses (mainly MIT; see MESA-LICENSE.rst).
+The archive is downloaded at build time from the release above and checked
+against the SHA-256; this fork does not claim authorship of the driver or tested
+gameplay support for every GPU.
