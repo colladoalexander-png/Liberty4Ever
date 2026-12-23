@@ -43,6 +43,11 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
 **Steadier 30 FPS** (December 22, 2026)
 
 - With the 30 FPS cap, the game surface now asks the screen for **60 Hz** (the smallest supported multiple of at least twice the cap) instead of 30 Hz. On phones whose screen could drop to 30 Hz (LTPO/VRR, like the Galaxy S24 Ultra), a frame that took a little more than 33 ms waited a whole extra refresh and was shown at 66 ms, so the game fell to **15 FPS**: a December 22 report spent about 40 seconds there. Now a late frame is shown at 50 ms. The cap itself does not change. The display line in the log now also reports the surface rate.
+- **"Lower display refresh"** (also turned on by **Balanced settings**) asked the screen for the lowest rate that matched the cap, which is exactly 30 Hz for 30 FPS, and that window request overruled the 60 Hz surface request: the December 22 test reports still showed late frames at 67 ms. With a cap of 30 FPS or less it now picks the lowest matching rate of **at least twice the cap** (60 Hz for 30 FPS) when the phone has one. The setting's description says so.
+
+**Shader pack diagnostics** (December 22, 2026)
+
+- On the first session with Turnip 27.0.0-R4, the bundled pack loaded its 397 effects but prepared **none**: they all left the list without compiling, and the game then compiled 126 effects during play (12.7 s of stutter). The second session, with the effects that the first one learned, compiled only 2. The preparation line in the log now says how many recipes were dropped because the GPU lacks a feature and how many because the shader code no longer matches (with the first example), so the next report shows the cause before the pack is fixed.
 
 ### Planned
 
