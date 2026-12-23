@@ -3407,6 +3407,10 @@ struct Gta4NativeGraphicsSystem::NativePipelineCompilerState {
   uint64_t replay_scanned_generation = 0;
   bool replay_retry = false;
   size_t failures = 0;
+  // Why learned/seed recipes left the replay list without compiling.
+  size_t replay_dropped_unsupported = 0;
+  size_t replay_dropped_incompatible = 0;
+  std::string replay_first_incompatible;
   std::atomic<uint64_t> checkpoint_tick{0};
   static constexpr size_t kMaximumRecipes = 4096;
 };
@@ -17503,9 +17507,14 @@ bool Gta4NativeGraphicsSystem::InitializeNativeRendererObjects() {
             std::chrono::steady_clock::now() - preparation_started).count(), cancelled, expired));
     if (!active) REXLOG_INFO(
         "graphics-preparation: outcome={} ready={} queued={} compiling={} unpublished={} "
-        "recipes={} shaders_remaining={} failed={}; unseen pipelines still compile on demand",
+        "recipes={} shaders_remaining={} failed={} dropped_unsupported={} dropped_incompatible={}{}{}; "
+        "unseen pipelines still compile on demand",
         outcome, native_pipelines_.size(), progress.queued, progress.active_count,
-        progress.completed, replay, shaders_remaining, native_pipeline_compiler_->failures);
+        progress.completed, replay, shaders_remaining, native_pipeline_compiler_->failures,
+        native_pipeline_compiler_->replay_dropped_unsupported,
+        native_pipeline_compiler_->replay_dropped_incompatible,
+        native_pipeline_compiler_->replay_first_incompatible.empty() ? "" : " first_incompatible: ",
+        native_pipeline_compiler_->replay_first_incompatible);
   };
   if (REXCVAR_GET(gta4_native_pipeline_prewarm) && preparation_seconds > 0 &&
       !native_pipeline_compiler_->replay.empty()) {
@@ -17809,6 +17818,7 @@ void Gta4NativeGraphicsSystem::ReplayNativePipelineRecipes() {
         std::lock_guard lock(state.records_mutex);
         state.records.erase(it->key);
       }
+      ++state.replay_dropped_unsupported;
       it = state.replay.erase(it);
       continue;
     }
@@ -17827,6 +17837,13 @@ void Gta4NativeGraphicsSystem::ReplayNativePipelineRecipes() {
       const NativeShader& shader = *found->second;
       if (identity.variant >= shader.module_code_hashes.size() || !identity.code_hash ||
           shader.module_code_hashes[identity.variant] != identity.code_hash) {
+        if (state.replay_first_incompatible.empty()) {
+          state.replay_first_incompatible = fmt::format(
+              "stage={} shader={:016X} variant={} recorded={:016X} current={:016X}", stage,
+              identity.title_hash, identity.variant, identity.code_hash,
+              identity.variant < shader.module_code_hashes.size()
+                  ? shader.module_code_hashes[identity.variant] : 0);
+        }
         incompatible = true;
         break;
       }
@@ -17844,6 +17861,7 @@ void Gta4NativeGraphicsSystem::ReplayNativePipelineRecipes() {
         std::lock_guard lock(state.records_mutex);
         state.records.erase(it->key);
       }
+      ++state.replay_dropped_incompatible;
       it = state.replay.erase(it);
       continue;
     }
