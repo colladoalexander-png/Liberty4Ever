@@ -1,0 +1,25 @@
+name: GPU driver manifest
+
+# Run by hand. Downloads every package in os/android/drivers.lock.json,
+# checks each pinned SHA-256 and lists the hash of every file inside, so the
+# app's BundledDrivers table can be filled in. Builds nothing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and inspect driver packages
+        run: |
+          python3 tools/fetch_drivers.py --all --report driver-manifest.md
+          cat driver-manifest.md
+          cat driver-manifest.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: driver-manifest
+          path: driver-manifest.md
