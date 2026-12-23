@@ -1,0 +1,5 @@
+Bundled package: Mesa-PanVK-Android-v26.3.1-795ca7ff-adrenotools.zip (unmodified),
+SHA-256 7e2e9987bbebefb06f52b2570e61e6208503d4d3a10a395b97aea9b6e1fad9e4.
+Release: https://github.com/zenithblue-oss/panvk-kbase-android/releases/tag/panvk-kbase-v26.3.1
+Mesa PanVK 26.3.0-devel (git-795ca7ff3e). Downloaded at build time and checked
+against the SHA-256. The notices in this folder come from the same project.
