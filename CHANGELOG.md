@@ -28,6 +28,22 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
 
 ## 🔜 Next
 
+### In progress (not released yet)
+
+**GPU drivers updated** (December 22, 2026)
+
+- **Turnip 27.0.0-R4** (StevenMXZ, Mesa upstream, Vulkan 1.4.370) is the new bundled driver for Adreno 6xx, 7xx and 8xx, including the Snapdragon 8 Elite. **Automatic** now picks it on every admitted Adreno GPU.
+- **Turnip 26.3.0-R6** stays available as **"previous"**, in case a game behaves worse with R4.
+- **PanVK Kbase 26.3.1** replaces PanVK RC3 for Mali. RC3 only admitted the Mali-G615 on Android 15; 26.3.1 is one universal build for Bifrost (G52, G71, G72, G76…), Valhall (G57, G68, G77, G78, G610, G710) and the 5th generation (G615, G715, G720, G725, G925, G1), from **Android 10**. Mali-G2 is not supported yet. It is still experimental: the game checks the Vulkan features it needs and falls back to the system driver if they are missing.
+- **RADV Xclipse 1.9.5** is added for Samsung Xclipse GPUs (530 to 960). **RADV 1.8** stays as **"previous"**.
+- Removed: PanVK RC3, RADV Xclipse 1.6 and the experimental ESMERINGHOY build (replaced by the drivers above). A saved choice of one of them switches to Automatic.
+- The new packages are **not stored in the repository**: the build downloads them from their official release pages and checks each one against its SHA-256 (`os/android/drivers.lock.json`, `tools/fetch_drivers.py`). A manual workflow, **GPU driver manifest**, lists the hash of every file inside each package.
+- Proprietary Qualcomm drivers extracted from phone firmware are **not** included: they cannot be redistributed.
+
+### Planned
+
+- **Fewer shader-compile stutters**: more compile threads and a larger shader pack with the High-preset variants.
+- **Steadier frame rate**: 60 Hz screen with the 30 FPS cap, so a late frame no longer drops the game to 15 FPS; Android performance hints.
 - **Model detail distance, live test**: confirm in game that changing it while playing switches models at once.
 - **Fewer draw calls**: scene geometry still costs about 4 ms per frame even on Low, so the next big gains are in how the renderer submits objects.
 - **Mali support**: fixes based on reports from testers with Mali GPUs.
