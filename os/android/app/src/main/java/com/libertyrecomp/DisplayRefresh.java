@@ -17,10 +17,10 @@ final class DisplayRefresh {
         for(Display.Mode mode:compatible)if(Math.abs(mode.getRefreshRate()-target)<0.1f){params.preferredDisplayModeId=mode.getModeId();break;}
         boolean changed=previousMode!=params.preferredDisplayModeId||Math.abs(params.preferredRefreshRate-target)>.1f;params.preferredRefreshRate=target;if(changed)a.getWindow().setAttributes(params);
         if(surface!=null&&surface.isValid()&&Build.VERSION.SDK_INT>=30)try {
-            float frameRate=cap>0?cap:target;
+            float frameRate=RefreshPolicy.surfaceRate(rates,cap,target);
             if(Build.VERSION.SDK_INT>=31)surface.setFrameRate(frameRate,Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS);
             else surface.setFrameRate(frameRate,Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
         }catch(IllegalArgumentException|IllegalStateException error){Log.w("LibertyRecomp","Frame-rate request rejected",error);}
-        String report="Display: cap="+cap+" requested="+target+" active="+display.getRefreshRate()+" Hz · seamless changes only";Log.i("LibertyRecomp",report);DebugLog.note(report);
+        String report="Display: cap="+cap+" requested="+target+" surface="+RefreshPolicy.surfaceRate(rates,cap,target)+" active="+display.getRefreshRate()+" Hz · seamless changes only";Log.i("LibertyRecomp",report);DebugLog.note(report);
     }
 }
