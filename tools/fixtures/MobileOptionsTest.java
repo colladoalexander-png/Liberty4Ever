@@ -44,6 +44,14 @@ public class MobileOptionsTest {
         assert RefreshPolicy.choose(new float[]{60,90,120},90)==90;
         assert RefreshPolicy.choose(new float[]{60,120},0)==120;
         assert RefreshPolicy.choose(new float[]{Float.NaN,0},60)==0;
+        assert RefreshPolicy.surfaceRate(new float[]{60,120},30,120)==60;
+        assert RefreshPolicy.surfaceRate(new float[]{30,60,90,120},30,120)==60;
+        assert RefreshPolicy.surfaceRate(new float[]{60,90,120},20,120)==60;
+        assert RefreshPolicy.surfaceRate(new float[]{60,120},60,120)==120;
+        assert RefreshPolicy.surfaceRate(new float[]{60},60,60)==60;
+        assert RefreshPolicy.surfaceRate(new float[]{90},30,90)==90;
+        assert RefreshPolicy.surfaceRate(new float[]{60,120},0,120)==120;
+        assert RefreshPolicy.surfaceRate(new float[]{50},30,50)==30;
         File data=Files.createTempDirectory("mobile-options").toFile(),config=MobileConfig.file(data);
         config.getParentFile().mkdirs();Files.writeString(config.toPath(),"# existing\nother = 7\nresolution = \"720p\"\n");
         MobileConfig.update(config,Map.of("resolution","540p","gta4_motion_blur","false"));
