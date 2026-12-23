@@ -40,10 +40,14 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
 - The new packages are **not stored in the repository**: the build downloads them from their official release pages and checks each one against its SHA-256 (`os/android/drivers.lock.json`, `tools/fetch_drivers.py`). A manual workflow, **GPU driver manifest**, lists the hash of every file inside each package.
 - Proprietary Qualcomm drivers extracted from phone firmware are **not** included: they cannot be redistributed.
 
+**Steadier 30 FPS** (December 22, 2026)
+
+- With the 30 FPS cap, the game surface now asks the screen for **60 Hz** (the smallest supported multiple of at least twice the cap) instead of 30 Hz. On phones whose screen could drop to 30 Hz (LTPO/VRR, like the Galaxy S24 Ultra), a frame that took a little more than 33 ms waited a whole extra refresh and was shown at 66 ms, so the game fell to **15 FPS**: a December 22 report spent about 40 seconds there. Now a late frame is shown at 50 ms. The cap itself does not change. The display line in the log now also reports the surface rate.
+
 ### Planned
 
 - **Fewer shader-compile stutters**: more compile threads and a larger shader pack with the High-preset variants.
-- **Steadier frame rate**: 60 Hz screen with the 30 FPS cap, so a late frame no longer drops the game to 15 FPS; Android performance hints.
+- **Android performance hints** and less CPU/GPU work per frame.
 - **Model detail distance, live test**: confirm in game that changing it while playing switches models at once.
 - **Fewer draw calls**: scene geometry still costs about 4 ms per frame even on Low, so the next big gains are in how the renderer submits objects.
 - **Mali support**: fixes based on reports from testers with Mali GPUs.
