@@ -1,19 +1,29 @@
 # Optional Vulkan drivers
 
-Automatic selects the bundled Turnip driver on supported Adreno 6xx/7xx devices,
-and the system Vulkan driver otherwise. System is always available. Optional
-drivers are admitted by GPU family and Android version, then checked against the
-renderer’s required Vulkan features before use. These checks do not establish
-gameplay compatibility on every device. A rejected custom driver falls back to
-System.
+Automatic selects the bundled Turnip 27.0.0-R4 driver on supported Adreno
+6xx/7xx/8xx devices, and the system Vulkan driver otherwise. System is always
+available. Optional drivers are admitted by GPU family and Android version, then
+checked against the renderer’s required Vulkan features before use. These checks
+do not establish gameplay compatibility on every device. A rejected custom driver
+falls back to System.
 
-| Package | Source | Minimum Android |
-| --- | --- | --- |
-| Turnip 26.3.0 R6 | Original LibertyRecompAndroid pinned bundle | 10 |
-| PanVK Kbase RC3 | [zenithblue-oss/panvk-kbase-android](https://github.com/zenithblue-oss/panvk-kbase-android/releases/tag/panvk-kbase-v0.1.0-rc3) | 15 |
-| Vauzi v4.3 (Mesa 27.0.0-devel) | [Vauzi-17 v4.3](https://github.com/Vauzi-17/710/releases/tag/4.3) | 10 |
-| RADV Xclipse 1.8 | [JimVulkan/radv-xclipse](https://github.com/JimVulkan/radv-xclipse/releases/tag/v1.8.0) | 14 |
-| RADV Xclipse 1.6 | [JimVulkan/radv-xclipse](https://github.com/JimVulkan/radv-xclipse/releases/tag/v.1.6.0) | 14 |
+| Package | Source | Minimum Android | In the repository |
+| --- | --- | --- | --- |
+| Turnip 27.0.0-R4 | [StevenMXZ v27-r4](https://github.com/StevenMXZ/Adreno-Tools-Drivers/releases/tag/v27-r4) | 10 | No, fetched at build time |
+| Turnip 26.3.0 R6 (previous) | Original LibertyRecompAndroid pinned bundle | 10 | Yes |
+| Vauzi v4.3 (Mesa 27.0.0-devel) | [Vauzi-17 v4.3](https://github.com/Vauzi-17/710/releases/tag/4.3) | 10 | Yes |
+| PanVK Kbase 26.3.1 | [zenithblue-oss/panvk-kbase-android](https://github.com/zenithblue-oss/panvk-kbase-android/releases/tag/panvk-kbase-v26.3.1) | 10 | No, fetched at build time |
+| RADV Xclipse 1.9.5 | [JimVulkan/radv-xclipse](https://github.com/JimVulkan/radv-xclipse/releases/tag/v1.9.5) | 14 | No, fetched at build time |
+| RADV Xclipse 1.8 (previous) | [JimVulkan/radv-xclipse](https://github.com/JimVulkan/radv-xclipse/releases/tag/v1.8.0) | 14 | Yes |
+
+Packages fetched at build time are listed in `os/android/drivers.lock.json` with
+their release URL and SHA-256. `tools/fetch_drivers.py` downloads them into
+`app/src/main/assets/drivers/` and stops the build on any hash mismatch. The
+manual **GPU driver manifest** workflow prints the hash of every file inside each
+package; those member hashes are pinned in `BundledDrivers.java`.
+
+PanVK RC3, RADV Xclipse 1.6 and ESMERINGHOY were removed on December 22, 2026; a
+saved choice of one of them falls back to Automatic.
 
 PanVK and RADV are experimental options for matching Mali/Immortalis and Xclipse
 GPUs. They are upstream binaries, not drivers built or performance-validated by
