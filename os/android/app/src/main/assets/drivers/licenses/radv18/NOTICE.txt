@@ -1,2 +1,6 @@
-Unmodified upstream driver archive. Source and redistribution terms: https://github.com/JimVulkan/radv-xclipse
-See drivers/xhyn-bundled-provenance.json for pinned release and hashes. Device support in upstream does not establish game compatibility.
+Unmodified upstream driver archives: radv-xclipse 1.8.0 (radv-xclipse-1.8.zip) and
+1.9.5 (radv-xclipse-27.0.0-devel-1fb017b.zip, SHA-256
+fb3e499f9f15ace690423a983f07cb40d7288384895f64a286ba75aed141f216, downloaded at build
+time and checked). Source and redistribution terms: https://github.com/JimVulkan/radv-xclipse
+Each archive carries its own NOTICE.txt. Device support in upstream does not establish
+game compatibility.
