@@ -164,6 +164,11 @@ jobs:
             -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Release
           cmake --build out/build/android-driver-proxy --parallel 4
 
+      - name: Fetch pinned GPU drivers
+        # Turnip R4, PanVK 26.3.1 and RADV 1.9.5 come from their release pages,
+        # checked against the SHA-256 in os/android/drivers.lock.json.
+        run: python3 tools/fetch_drivers.py
+
       - name: Package and sign APK
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
