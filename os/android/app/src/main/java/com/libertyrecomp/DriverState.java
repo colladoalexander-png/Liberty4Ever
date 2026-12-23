@@ -17,7 +17,9 @@ final class DriverState {
             if(name.isEmpty()||name.contains("/")||name.contains("\\")||name.contains(".."))return "auto";
             return "custom:"+name;
         }
-        String normalized=mode.toLowerCase(Locale.ROOT);return normalized.equals("turnip_v38")?"auto":normalized;
+        String normalized=mode.toLowerCase(Locale.ROOT);
+        // Bundles removed from the APK: a saved choice falls back to Automatic.
+        switch(normalized){case "turnip_v38": case "esmeringhoy": case "radv": return "auto"; default: return normalized;}
     }
     static String readChoice(File data){
         File file=new File(data,"driver.txt");
