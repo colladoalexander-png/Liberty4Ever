@@ -45,6 +45,11 @@ public class MobileOptionsTest {
         assert RefreshPolicy.choose(new float[]{60,120},0)==120;
         assert RefreshPolicy.choose(new float[]{Float.NaN,0},60)==0;
         assert RefreshPolicy.surfaceRate(new float[]{60,120},30,120)==60;
+        assert RefreshPolicy.choose(new float[]{30,60,120},30,true)==60;
+        assert RefreshPolicy.choose(new float[]{24,30,48,60,120},30,true)==60;
+        assert RefreshPolicy.choose(new float[]{30},30,true)==30;
+        assert RefreshPolicy.choose(new float[]{30,60,120},30,false)==120;
+        assert RefreshPolicy.choose(new float[]{60,120},60,true)==60;
         assert RefreshPolicy.surfaceRate(new float[]{30,60,90,120},30,120)==60;
         assert RefreshPolicy.surfaceRate(new float[]{60,90,120},20,120)==60;
         assert RefreshPolicy.surfaceRate(new float[]{60,120},60,120)==120;
