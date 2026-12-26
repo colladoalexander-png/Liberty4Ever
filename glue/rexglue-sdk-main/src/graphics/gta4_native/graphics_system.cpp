@@ -17515,6 +17515,13 @@ bool Gta4NativeGraphicsSystem::InitializeNativeRendererObjects() {
         native_pipeline_compiler_->replay_dropped_incompatible,
         native_pipeline_compiler_->replay_first_incompatible.empty() ? "" : " first_incompatible: ",
         native_pipeline_compiler_->replay_first_incompatible);
+    if (!active && native_pipeline_compiler_->replay_dropped_incompatible) {
+      REXLOG_WARN(
+          "pipeline-recipes: {} learned or bundled effects no longer match this build's shader "
+          "code and will compile on first use; if this repeats on a fresh install, the bundled "
+          "shader pack (pipeline-seed.recipes) needs to be regenerated with this build",
+          native_pipeline_compiler_->replay_dropped_incompatible);
+    }
   };
   if (REXCVAR_GET(gta4_native_pipeline_prewarm) && preparation_seconds > 0 &&
       !native_pipeline_compiler_->replay.empty()) {
