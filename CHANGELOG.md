@@ -45,6 +45,17 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
 - With the 30 FPS cap, the game surface now asks the screen for **60 Hz** (the smallest supported multiple of at least twice the cap) instead of 30 Hz. On phones whose screen could drop to 30 Hz (LTPO/VRR, like the Galaxy S24 Ultra), a frame that took a little more than 33 ms waited a whole extra refresh and was shown at 66 ms, so the game fell to **15 FPS**: a December 22 report spent about 40 seconds there. Now a late frame is shown at 50 ms. The cap itself does not change. The display line in the log now also reports the surface rate.
 - **"Lower display refresh"** (also turned on by **Balanced settings**) asked the screen for the lowest rate that matched the cap, which is exactly 30 Hz for 30 FPS, and that window request overruled the 60 Hz surface request: the December 22 test reports still showed late frames at 67 ms. With a cap of 30 FPS or less it now picks the lowest matching rate of **at least twice the cap** (60 Hz for 30 FPS) when the phone has one. The setting's description says so.
 
+**New shader pack** (December 26, 2026)
+
+- **Cause found:** the December 22 diagnostics showed that the shader code the game generates is **the same with Turnip 27.0.0-R4, 26.3.0-R6 and Vauzi v4.3**, but the old pack had been learned with an older build of the app (the v1.3 days), whose shader code no longer matched. That is why the game dropped every effect in it, even on the driver it was recorded with.
+- The bundled pack (`pipeline-seed.recipes`) is rebuilt from effects learned with current builds on the three Turnip drivers: **1012 recipes** (309 from R4, 318 from R6, 385 from v4.3), Low and High variants included. Each source file was checked (format, record size, count and checksum) before merging. Recipes stay tied to the shader code, not to the driver.
+- The old pack had 412 recipes, all from the old build.
+- If learned or bundled effects stop matching the shader code again, the log now prints a warning saying how many and that the pack needs to be rebuilt with the new build.
+
+**Thermal Guard on every preset** (December 25, 2026)
+
+- **All four presets** (Low, Medium, High and Ultra) now turn **Thermal Guard** on. Before, only Low and Medium did. This stays until heat improves; it can still be turned off by hand in Performance. In a December 25 test on a Galaxy S24 Ultra, High at 30 FPS without it went from 46 °C to **64.7 °C in one minute**, and within two minutes Android held the GPU at about a third of its clock and the CPU at 2.0 GHz, for an average of 26.6 FPS. Thermal Guard lowers the draw distance a little when heat builds up, before Android cuts the GPU on its own.
+
 **Shader pack diagnostics** (December 22, 2026)
 
 - On the first session with Turnip 27.0.0-R4, the bundled pack loaded its 397 effects but prepared **none**: they all left the list without compiling, and the game then compiled 126 effects during play (12.7 s of stutter). The second session, with the effects that the first one learned, compiled only 2. The preparation line in the log now says how many recipes were dropped because the GPU lacks a feature and how many because the shader code no longer matches (with the first example), so the next report shows the cause before the pack is fixed.
