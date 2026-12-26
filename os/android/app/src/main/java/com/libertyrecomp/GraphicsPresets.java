@@ -60,7 +60,10 @@ final class GraphicsPresets {
         v.put("gta4_streaming_budget_scale",new String[]{"1.0","1.25","1.5","2.0"}[tier]);
         v.put("gta4_model_lod_distance_scale",new String[]{"0.6","0.8","1.0","1.25"}[tier]);
         v.put("gta4_native_texture_memory_limit_mb",new String[]{"384","768","0","0"}[tier]);
-        if(tier<=MEDIUM)v.put("android_thermal_guard","true");
+        // Every preset turns Thermal Guard on for now: on a Galaxy S24 Ultra, High at
+        // 30 FPS reached 64 °C and a third of the GPU clock within two minutes without it.
+        // Revisit once heat improves; the player can still turn it off by hand.
+        v.put("android_thermal_guard","true");
         return v;
     }
 
