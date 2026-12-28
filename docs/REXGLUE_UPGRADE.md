@@ -30,6 +30,11 @@ Upstream fixes this upgrade is mainly for:
 
 The generated files define their own macros (`REX_LOAD_U32`, `REX_FUNC_PROLOGUE`, `DEFINE_REX_FUNC`, …) in `gta4_init.h`, and the 0.16 codegen still emits the same macro names. They include these 0.9 headers, which moved in 0.16: `rex/ppc.h`, `rex/image_info.h`, `rex/logging.h`, `rex/chrono/clock.h`, `rex/perf/counter.h`, `rex/thread/mutex.h`, `rex/system/mmio_handler.h`. Phase 1 adds forwarding headers for them and checks that `PPCContext` and the function-mapping table keep the layout the generated code was compiled against.
 
+## Progress
+
+- **Phase 1 — done, December 28.** 0.16.1 vendored and compiling for Android ARM64 at API 29 on GitHub (`ReXGlue 0.16 build`, job `sdk`); Android 10 fixes so far: `backtrace()` (crash handler) and `renameat2()` (file moves), plus `REXGLUE_SKIP_HOST_TOOL`. The generated game code compiles against 0.16 through `tools/rexglue016/adapt_generated.py` (job `generated-code`, all 91 files).
+- **Phase 2 — next.** Our core changes on 0.9 to carry over: 71 files, about 7,900 lines (kernel/XAM, threads, memory, files, settings). Notable: the multi-object wait that sleeps instead of polling (`threading_posix.cpp`), Bionic without robust mutexes, the Android audio and thread fixes.
+
 ## Phases
 
 1. **Base** — vendor 0.16.1, build it for Android ARM64 on GitHub (`.github/workflows/rexglue-016.yml`), keep Android 10 (API 29) if the SDK allows it, and add the compatibility layer for the generated code.
