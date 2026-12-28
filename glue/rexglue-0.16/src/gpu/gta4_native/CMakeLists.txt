@@ -85,6 +85,9 @@ target_include_directories(
 )
 target_compile_definitions(
   rexgpu-gta4-native-objects
+  # FSR 1 (EASU/RCAS) and CAS run from the checked-in shader bytecode, as on
+  # 0.9 (rexui defined it there); without it the presenter only had bilinear.
+  PUBLIC REX_HAS_FIDELITYFX_FSR1=1
   PRIVATE VK_NO_PROTOTYPES FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL REXGLUE_BUILD_CONFIG="$<CONFIG>"
           GTA4_NATIVE_FONT_ASSET_ROOT="${REXGLUE_ROOT}/../../LibertyRecompLib/font_atlases"
 )
@@ -222,7 +225,7 @@ target_include_directories(
           "${GTA4_NATIVE_ZSTD_LIB}" "${GTA4_NATIVE_ZSTD_LIB}/common"
 )
 target_compile_definitions(
-  rexgpu-xenos-gta4-native PRIVATE ZSTD_DISABLE_ASM ZSTD_LEGACY_SUPPORT=0 ZSTD_TRACE=0
+  rexgpu-xenos-gta4-native PRIVATE REX_HAS_FIDELITYFX_FSR1=1 ZSTD_DISABLE_ASM ZSTD_LEGACY_SUPPORT=0 ZSTD_TRACE=0
                                    ZSTDLIB_VISIBILITY= ZSTDERRORLIB_VISIBILITY=
 )
 set_source_files_properties(

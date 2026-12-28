@@ -53,7 +53,34 @@ std::atomic<bool (*)(u32, PadState*) noexcept> g_virtual_read{nullptr};
 std::atomic<bool (*)(u32) noexcept> g_virtual_rumble_available{nullptr};
 std::atomic<bool (*)(u32, u16, u16) noexcept> g_virtual_rumble{nullptr};
 
+// Liberty4Ever: the last reading per user, for TryGetLastPadReading.
+struct LastReading {
+  bool valid = false;
+  u32 packet = 0;
+  PadState state;
+};
+std::mutex g_last_reading_mutex;
+std::array<LastReading, detail::kMaxUsers> g_last_reading{};
+
 }  // namespace
+
+bool TryGetLastPadReading(u32 user, PadState* state, u32* packet) noexcept {
+  if (user >= detail::kMaxUsers) {
+    return false;
+  }
+  std::lock_guard lock(g_last_reading_mutex);
+  const LastReading& last = g_last_reading[user];
+  if (!last.valid) {
+    return false;
+  }
+  if (state) {
+    *state = last.state;
+  }
+  if (packet) {
+    *packet = last.packet;
+  }
+  return true;
+}
 
 void SetVirtualPad(const VirtualPad& pad) noexcept {
   g_virtual_read.store(pad.read, std::memory_order_release);
@@ -451,6 +478,10 @@ Result<InputSystem::PadReading> InputSystem::GetState(u32 user) {
       state.RefreshDevicesLocked(events);
       result = state.ReadUserLocked(user);
     }
+  }
+  if (result && user < detail::kMaxUsers) {
+    std::lock_guard lock(g_last_reading_mutex);
+    g_last_reading[user] = {true, result->packet, result->state};
   }
   state.Fire(events);
   return result;

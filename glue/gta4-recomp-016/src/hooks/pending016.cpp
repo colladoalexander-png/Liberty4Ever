@@ -4,7 +4,7 @@
  *
  * The hooks ported so far call into areas that move later in phase 5
  * (docs/REXGLUE_UPGRADE.md):
- *   - quick save (gta4_quicksave_hooks.cpp): its menu text;
+ *   - quick save (gta4_quicksave_hooks.cpp): its menu text and the launcher's cheats;
  *   - the 64-player multiplayer layer (gta4_multiplayer_64_hooks.cpp): the
  *     primary player info alias. Multiplayer is skipped for the first 0.16
  *     build, so this one stays until it comes back;
@@ -32,7 +32,30 @@ bool ResolveText(PPCContext& context, uint8_t* base) {
   (void)base;
   return false;  // the game's own text
 }
+// The native-function registrations the game makes (achievement award, ...):
+// quick save watches them; until it moves the game keeps its own handlers.
+void ObserveNativeRegistration(PPCContext& context, uint8_t* base) {
+  (void)context;
+  (void)base;
+}
+// The launcher's cheat menu (android_platform_stubs.cpp): not queued until quick save moves.
+bool QueueCheat(uint32_t index) {
+  (void)index;
+  return false;
+}
 }  // namespace gta4::quicksave
+
+// Sony controller gestures (gta4_sony_feedback.cpp, not used on Android): no
+// replay, nothing to close at the end of a poll.
+void GTA4_SonyEndPoll(PPCContext& context, uint8_t* base) {
+  (void)context;
+  (void)base;
+}
+void GTA4_SonyReplay(PPCContext& context, uint8_t* base, uint32_t control) {
+  (void)context;
+  (void)base;
+  (void)control;
+}
 
 namespace rex09::input::sony {
 bool SetFeaturesEnabled(bool enabled) {

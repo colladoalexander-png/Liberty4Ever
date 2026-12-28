@@ -24,7 +24,20 @@
 #include <rex/kernel/heap.h>
 #include <rex09/system/interfaces/graphics.h>
 
+namespace rex::kernel {
+class TitleRuntime;
+}  // namespace rex::kernel
+
 namespace rex09 {
+
+namespace system {
+class FunctionDispatcher;
+}  // namespace system
+
+namespace input {
+class InputSystem;
+InputSystem* GetInputSystem();
+}  // namespace input
 
 /** The physical size of the app window, as 0.9's display window reported it. */
 class DisplayWindow {
@@ -49,6 +62,10 @@ class Runtime {
   DisplayWindow* display_window() const;
   KernelStateView* kernel_state() const;
   const std::filesystem::path& user_data_root() const;
+  /** The 0.9 input system facade (rex09/input/input_system.h). */
+  input::InputSystem* input_system() const { return input::GetInputSystem(); }
+  /** Thunks for native functions (rex09/system/function_dispatcher.h). */
+  system::FunctionDispatcher* function_dispatcher() const;
 };
 
 }  // namespace rex09
@@ -68,5 +85,8 @@ void SetWindowSizeSource(WindowSizeFn source);
 
 /** Set by the app when the title launches and stops. */
 void SetTitleRunning(bool running);
+
+/** Set by the app while the title runs (null after): for the function dispatcher facade. */
+void SetTitleRuntime(::rex::kernel::TitleRuntime* title);
 
 }  // namespace liberty::runtime

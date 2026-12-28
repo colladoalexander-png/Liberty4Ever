@@ -3,6 +3,9 @@
  * @brief       Liberty4Ever: the rex09::Runtime facade for the game hooks on ReXGlue 0.16
  */
 #include <rex09/runtime.h>
+#include <rex09/system/function_dispatcher.h>
+
+#include <rex/kernel/title_runtime.h>
 
 #include <atomic>
 
@@ -59,6 +62,14 @@ void SetUserDataRoot(const std::filesystem::path& root) {
 
 void SetWindowSizeSource(WindowSizeFn source) {
   g_window_size.store(source, std::memory_order_release);
+}
+
+namespace {
+std::atomic<::rex::kernel::TitleRuntime*> g_title{nullptr};
+}  // namespace
+
+void SetTitleRuntime(::rex::kernel::TitleRuntime* title) {
+  g_title.store(title, std::memory_order_release);
 }
 
 void SetTitleRunning(bool running) {
@@ -128,6 +139,25 @@ KernelStateView* Runtime::kernel_state() const {
 
 const std::filesystem::path& Runtime::user_data_root() const {
   return liberty::runtime::g_user_data_root;
+}
+
+}  // namespace rex09
+
+namespace rex09 {
+
+system::FunctionDispatcher* Runtime::function_dispatcher() const {
+  static system::FunctionDispatcher dispatcher;
+  return &dispatcher;
+}
+
+uint32_t system::FunctionDispatcher::AllocateThunk(::PPCFunc* func, uint32_t caller_address) {
+  (void)caller_address;  // 0.16 uses the game's own pool
+  auto* title = liberty::runtime::g_title.load(std::memory_order_acquire);
+  if (!title || !func) {
+    return 0;
+  }
+  auto address = title->AllocateThunk(func);
+  return address ? *address : 0;
 }
 
 }  // namespace rex09

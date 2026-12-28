@@ -30,4 +30,10 @@ struct VirtualPad {
 /** Sets or clears (all null) the on-screen pad. Any thread. */
 REX_HID_API void SetVirtualPad(const VirtualPad& pad) noexcept;
 
+/**
+ * The last pad state the title read for the user (0.9's InputSystem::TryGetLastState),
+ * with its packet number; false before the first successful read. Any thread.
+ */
+REX_HID_API bool TryGetLastPadReading(u32 user, PadState* state, u32* packet) noexcept;
+
 }  // namespace rex::hid

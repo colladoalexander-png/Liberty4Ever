@@ -47,6 +47,10 @@ def rename(text):
     text = text.replace("rex09::memory::PageAccess", "::rex::memory::PageAccess")
     # The guest pointer arithmetic is the recompiled code's, i.e. 0.16's.
     text = text.replace("rex09::memory::GuestPtr", "::rex::memory::GuestPtr")
+    # 0.16 has these: the hook macros and the port's persistent LZX decoder.
+    text = text.replace("<rex09/hook.h>", "<rex/ppc/hook.h>")
+    text = text.replace("<rex09/system/lzx.h>", "<rex/filesystem/lzx_persistent.h>")
+    text = text.replace("rex09::lzx::", "::rex::lzx::")
     # The port's 0.9 log macros carry a REX09 prefix in the game, beside
     # 0.16's REXLOG_* (compat09/rex09/logging/macros_game.h).
     return LOG_MACROS.sub(lambda m: "REX09" + m.group(1)[3:], text)

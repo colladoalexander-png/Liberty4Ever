@@ -116,6 +116,15 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
   - Fingers: 0.16's touch events (device, finger, position, pressure, time), focus and resize feed the port's pointer service again (`touch_input016.cpp`), with the picture placement read from the renderer so touches line up with the game.
   - Pad: the touch controls' pad is merged into the controller the game reads (buttons combined, the stronger trigger, the stick pushed further), as on 0.9, through a small hook added to 0.16's input system (`rex/hid/virtual_pad.h`). Without a controller the phone vibrates, and stops when a controller takes over.
   - The touch overlay never takes input away from the game, and touches are ignored while a full-screen 0.16 dialog is open.
+- **More of the game on 0.16** (December 28):
+  - Controller and touch input hooks (`gta4_input_hooks`): action replay, vehicle weapons, aiming and camera. The last pad state they compare against now comes from 0.16's input system (a small `TryGetLastPadReading` hook). The separate PC keyboard/mouse sampling of 0.9 is gone on 0.16 (0.16 maps keyboard and mouse onto the pad).
+  - City streaming hooks and their diagnostics, population, cutscene/transition hooks, the loading-screen parallax fix, legal-screen trace, audio lifetime trace and the ramped audio mix.
+  - The LZX decoder hooks, on the port's persistent decoder (built into the app with libmspack).
+  - Motion hooks: the native-function thunks they need now come from 0.16 (`TitleRuntime::AllocateThunk`). Controller tilt stays off: 0.16 reads no controller motion sensors yet (the phone gyro still works through the launcher).
+  - The launcher's JNI bridge (`android_platform_stubs.cpp`): settings from the launcher, touch layout and editor, viewport, gyro samples, cheats (queued once quick save moves), host menu pause.
+  - FSR 1 and CAS are enabled again in the renderer's presenter. They were left out of the 0.16 renderer build, which only had bilinear scaling.
+  - The touch sources were missing from the app's build list in the previous commit, so that build failed to link; fixed.
+  - Still to port: quick save, the controller button prompts (they need 0.16's file system), DLC folders and data mods.
 - **Multiplayer is skipped for the first 0.16 build.** The game runs offline; multiplayer comes back later as an update to the same app.
 - **Fixes found on the way:**
   - The last build failed to link (three Android performance settings were defined twice); fixed.

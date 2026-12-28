@@ -83,6 +83,41 @@ list(
   src/hooks/gta4_startup.cpp
   src/hooks/gta4_hack_registry.cpp
   src/hooks/pending016.cpp
+  # Touch controls (touch_input016.cpp feeds them from 0.16's UI and hid).
+  src/touch_input016.cpp
+  compat/src/input/absolute_pointer.cpp
+  compat/src/input/input_system016.cpp
+  compat/src/input/mnk/controller_compatibility.cpp
+  compat/src/input/mnk/pointer_motion.cpp
+  src/hooks/gta4_touch_coordinator.cpp
+  src/hooks/gta4_touch_guest_hooks.cpp
+  src/hooks/input/context_touch_activity.cpp
+  src/hooks/input/context_touch_activity_context.cpp
+  src/hooks/input/context_touch_activity_layout.cpp
+  src/hooks/input/context_touch_camera_hooks.cpp
+  src/hooks/input/context_touch_context.cpp
+  src/hooks/input/context_touch_controls.cpp
+  src/hooks/input/context_touch_draw.cpp
+  src/hooks/input/context_touch_layout.cpp
+  src/hooks/input/context_touch_overlay.cpp
+  src/hooks/input/context_touch_settings.cpp
+  src/hooks/input/gamepad_touch_overlay.cpp
+  src/hooks/input/liberty_touch_overlay.cpp
+  # Input, streaming, motion, population, transitions, loading screens, LZX, audio.
+  src/hooks/gta4_input_hooks.cpp
+  src/hooks/gta4_streaming_hooks.cpp
+  src/hooks/gta4_streaming_diagnostics.cpp
+  src/hooks/gta4_motion_bridge.cpp
+  src/hooks/gta4_motion_hooks.cpp
+  src/hooks/gta4_motion_vehicle_hooks.cpp
+  src/hooks/gta4_population_hooks.cpp
+  src/hooks/gta4_transition_hooks.cpp
+  src/hooks/gta4_loading_parallax_fix.cpp
+  src/hooks/gta4_lzx_hooks.cpp
+  src/hooks/legal_screen_trace.cpp
+  src/hooks/gta4_audio_lifetime_trace.cpp
+  src/hooks/gta4_audio_ramped_mix.cpp
+  "${LIBERTY_SDK_DIR}/src/filesystem/lzx_persistent.cpp"
 )
 if (ANDROID)
   list(
@@ -95,6 +130,7 @@ if (ANDROID)
     src/hooks/android/android_thread_pinning.cpp
     src/hooks/android/android_frame_wait_hook.cpp
     src/hooks/android/android_startup.cpp
+    src/hooks/android/android_platform_stubs.cpp
   )
 endif ()
 if (ANDROID)
@@ -137,6 +173,9 @@ target_link_libraries(liberty4ever PRIVATE rexgpu-xenos-gta4-native)
 # The touch controls: the on-screen pad goes into 0.16's input system
 # (rex/hid/virtual_pad.h), and the pointer service uses SDL's clock and JNI.
 target_link_libraries(liberty4ever PRIVATE rexhid SDL3::SDL3)
+# The game's LZX hooks use the port's persistent decoder; its source is built
+# here (rexfilesystem keeps its symbols hidden) with libmspack.
+target_link_libraries(liberty4ever PRIVATE mspack)
 if (UNIX AND NOT APPLE)
   target_link_options(liberty4ever PRIVATE -Wl,--no-undefined)
 endif ()

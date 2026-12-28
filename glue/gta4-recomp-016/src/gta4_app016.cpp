@@ -107,6 +107,7 @@ class Gta4App final : public rex::app::TitleApp {
     liberty::renderer::AttachGuestMemory(title.GetGuestMemory().GetView().GetVirtualMembase());
     g_ui = &GetUI();
     liberty::runtime::SetWindowSizeSource(&ReadWindowSize);
+    liberty::runtime::SetTitleRuntime(&title);
     liberty::runtime::SetTitleRunning(true);
     // 0.9 GTA4App::OnPostSetup (the parts moved so far).
     static bool started = false;
@@ -126,6 +127,7 @@ class Gta4App final : public rex::app::TitleApp {
   void OnTitleUnload(rex::kernel::TitleRuntime& title) override {
     StopTouch();
     liberty::runtime::SetTitleRunning(false);
+    liberty::runtime::SetTitleRuntime(nullptr);
     TitleApp::OnTitleUnload(title);
   }
 
