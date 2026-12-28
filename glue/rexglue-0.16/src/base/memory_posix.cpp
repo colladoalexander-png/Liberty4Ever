@@ -51,6 +51,8 @@ static_assert(sizeof(off_t) == 8);
 
 #if REX_PLATFORM_ANDROID
 #include <android/sharedmem.h>
+#include <sys/syscall.h>
+#include <cstdlib>
 #endif
 
 namespace rex {
@@ -307,8 +309,35 @@ FileMappingHandle CreateFileMappingHandle(const std::filesystem::path& path, siz
                                           [[maybe_unused]] PageAccess access,
                                           [[maybe_unused]] bool commit) {
 #if REX_PLATFORM_ANDROID
-  const int fd = ASharedMemory_create(path.c_str(), length);
-  return fd >= 0 ? fd : kFileMappingHandleInvalid;
+  // Liberty4Ever: some devices refuse an ashmem region this large (the guest
+  // memory is about 4.5 GB of address space, almost none of it touched); seen
+  // on a Samsung Android 17 build ("Unable to reserve the 4gb guest address
+  // space"). A memfd sized with ftruncate is the same kind of shared mapping
+  // without the ashmem wrapper. LIBERTY_FORCE_MEMFD=1 (env.txt) skips ashmem.
+  const char* force_memfd = std::getenv("LIBERTY_FORCE_MEMFD");
+  const bool memfd_only = force_memfd != nullptr && force_memfd[0] == '1';
+  const int fd = memfd_only ? -1 : ASharedMemory_create(path.c_str(), length);
+  if (fd >= 0) {
+    return fd;
+  }
+  if (memfd_only) {
+    REXSYS_WARN("LIBERTY_FORCE_MEMFD is set; skipping ASharedMemory_create");
+  } else {
+    REXSYS_WARN("ASharedMemory_create({} bytes) failed: errno {} ({}); trying memfd", length,
+                errno, std::strerror(errno));
+  }
+  const int memfd = static_cast<int>(syscall(__NR_memfd_create, path.c_str(), 1u /* MFD_CLOEXEC */));
+  if (memfd < 0) {
+    REXSYS_ERROR("memfd_create failed: errno {} ({})", errno, std::strerror(errno));
+    return kFileMappingHandleInvalid;
+  }
+  if (ftruncate64(memfd, static_cast<off64_t>(length)) != 0) {
+    REXSYS_ERROR("memfd ftruncate({}) failed: errno {} ({})", length, errno, std::strerror(errno));
+    close(memfd);
+    return kFileMappingHandleInvalid;
+  }
+  REXSYS_WARN("Guest memory uses a memfd of {} bytes", length);
+  return memfd;
 #else
   int oflag;
   switch (access) {

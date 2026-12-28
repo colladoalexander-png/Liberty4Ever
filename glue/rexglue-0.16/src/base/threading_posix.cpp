@@ -1065,6 +1065,13 @@ class PosixCondition<Timer> : public PosixConditionBase {
 namespace {
 
 void ApplyThreadPriority(pthread_t thread, int new_priority) {
+#if REX_PLATFORM_ANDROID
+  // Liberty4Ever: apps may not use SCHED_FIFO on Android, so every request
+  // failed with EPERM and logged a warning. Guest priorities are left to the
+  // scheduler, as in the 0.9-based port.
+  (void)thread;
+  (void)new_priority;
+#else
   sched_param param{};
   param.sched_priority = new_priority;
   int result = pthread_setschedparam(thread, SCHED_FIFO, &param);
@@ -1081,6 +1088,7 @@ void ApplyThreadPriority(pthread_t thread, int new_priority) {
         break;
     }
   }
+#endif
 }
 
 }  // namespace
