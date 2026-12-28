@@ -1,0 +1,93 @@
+#include "input/context_touch_overlay.h"
+
+#include <algorithm>
+#include <rex09/logging.h>
+#include <cctype>
+#include <fstream>
+#include <vector>
+#include <rex09/input/absolute_pointer.h>
+#include <rex09/ui/image_decode.h>
+
+#include "input/context_touch_settings.h"
+#include "input/gamepad_touch_overlay.h"
+#include "input/liberty_touch_overlay.h"
+
+namespace gta4::input {
+
+ContextTouchOverlay::ContextTouchOverlay(rex09::ui::ImGuiDrawer* drawer,
+                                         std::filesystem::path icon_directory)
+    : ImGuiDialog(drawer), icon_directory_(std::move(icon_directory)) {}
+
+void ContextTouchOverlay::SetIconResolver(ContextTouchIconResolver resolver, void* context) noexcept {
+  icon_resolver_ = resolver;
+  icon_context_ = context;
+}
+
+bool ContextTouchOverlay::ResolveIcon(void* context, std::string_view id, ContextTouchIcon* icon) {
+  auto& self = *static_cast<ContextTouchOverlay*>(context);
+  if (!icon || self.icon_directory_.empty() || id.empty() ||
+      !std::all_of(id.begin(), id.end(), [](unsigned char c) { return std::isalnum(c) || c == '_'; })) return false;
+  const std::string key(id);
+  auto found = self.icons_.find(key);
+  if(found!=self.icons_.end()&&!found->second){
+    if(self.icon_attempts_[key]>=3||std::chrono::steady_clock::now()<self.icon_retries_[key])return false;
+    self.icons_.erase(found);found=self.icons_.end();
+  }
+  if (found == self.icons_.end()) {
+    if (self.icons_.size() >= 256) return false;
+    std::unique_ptr<liberty::renderer::OverlayTexture> texture;
+    const char* reason="file-unavailable";
+    ++self.icon_attempts_[key];
+    std::ifstream file(self.icon_directory_ / (key + ".png"), std::ios::binary | std::ios::ate);
+    if (file) {
+      reason="invalid-file-size";
+      const auto length = file.tellg();
+      if (length > 0 && length <= 4194304) {
+        std::vector<uint8_t> bytes(static_cast<size_t>(length));
+        file.seekg(0);
+        reason="read-failed";
+        if (file.read(reinterpret_cast<char*>(bytes.data()), length)) {
+          reason="decode-or-image-budget-failed";
+          int width = 0, height = 0;
+          const auto rgba = rex09::ui::DecodeImageRGBA(bytes.data(), bytes.size(), width, height, 1024, 1024);
+          if (!rgba.empty() && width > 0 && height > 0 &&
+              rgba.size() <= 33554432 - self.decoded_icon_bytes_) {
+            reason="texture-unavailable";
+            texture = liberty::renderer::OverlayTexture::Create(static_cast<uint32_t>(width),
+                static_cast<uint32_t>(height), rgba.data());
+            if (texture) self.decoded_icon_bytes_ += rgba.size();
+          }
+        }
+      }
+    }
+    if(!texture)self.icon_retries_[key]=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+    REX09LOG_INFO("touch-icon: name={} bitmap_loaded={} vector_fallback={} reason={} attempt={} file={}",key,bool(texture),!texture,texture?"ready":reason,self.icon_attempts_[key],(self.icon_directory_/(key+".png")).string());
+    found = self.icons_.emplace(key, std::move(texture)).first;
+  }
+  if (!found->second) return false;
+  icon->texture = static_cast<ImTextureID>(reinterpret_cast<uintptr_t>(found->second->handle()));
+  icon->aspect = float(found->second->width()) / float(found->second->height());
+  return true;
+}
+
+void ContextTouchOverlay::OnDraw(ImGuiIO& io) {
+  (void)FlushContextTouchSettings();
+  RefreshGamepadTouchLayout();
+  SetLibertyIconResolver(icon_resolver_ ? icon_resolver_ : ResolveIcon,
+                         icon_resolver_ ? icon_context_ : this);
+  if (GamepadTouchLayoutSelected()) {
+    repaint_needed_ = UpdateAndDrawGamepadTouchOverlay(
+        ImGui::GetForegroundDrawList(), ImGui::GetFont(), ImGui::GetFontSize(), io.DisplaySize.x,
+        io.DisplaySize.y);
+    return;
+  }
+  const auto snapshot = GetContextTouchDrawableOverlaySnapshot();
+  repaint_needed_ = snapshot.visible && snapshot.layout.mode != ContextTouchMode::kFrontend &&
+                    snapshot.layout.mode != ContextTouchMode::kMap;
+  DrawContextTouchOverlay(ImGui::GetForegroundDrawList(), ImGui::GetFont(), ImGui::GetFontSize(),
+                          snapshot, io.DisplaySize.x, io.DisplaySize.y,
+                          icon_resolver_ ? icon_resolver_ : ResolveIcon,
+                          icon_resolver_ ? icon_context_ : this);
+}
+
+}  // namespace gta4::input

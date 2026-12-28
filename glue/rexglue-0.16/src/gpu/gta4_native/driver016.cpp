@@ -94,8 +94,11 @@ class Gta4NativeGraphicsDriver final : public IXenosGraphicsDriver {
 
   void EndPresent() override { liberty016::EndRendererPresent(renderer_); }
 
-  // The renderer draws its own menus and overlays; 0.16's ImGui overlays are not drawn.
-  void RenderOverlays(ImDrawData& draw_data) override { (void)draw_data; }
+  // 0.16's ImGui overlays (the touch controls, dialogs): drawn by the port's
+  // presenter with the next paint, as the 0.9 ImGui drawer did (overlay09.cpp).
+  void RenderOverlays(ImDrawData& draw_data) override {
+    liberty016::RenderRendererOverlays(renderer_, &draw_data);
+  }
 
   // Xenos: the game's command stream is not executed (see the file comment).
   void InitializeRingBuffer(u32 address, u32 size_log2) override {

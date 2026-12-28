@@ -15,6 +15,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <memory>
+
+#include <rex09/ui/guest_output_transform.h>
 
 namespace liberty::renderer {
 
@@ -33,5 +36,32 @@ void InitializeShaderStorage(const std::filesystem::path& cache_root, uint32_t t
  * the same 512 MB of physical memory. Called when the title launches.
  */
 bool AttachGuestMemory(uint8_t* virtual_membase);
+
+/** Where the game's picture is on the screen, for the touch controls. False before it is known. */
+bool GetGuestOutputTransform(rex09::ui::GuestOutputTransform& out);
+
+/**
+ * An RGBA8 texture the ImGui overlays can draw (a touch button icon): handle()
+ * is its ImTextureID. Made on the UI thread; null before the renderer runs.
+ */
+class OverlayTexture {
+ public:
+  static std::unique_ptr<OverlayTexture> Create(uint32_t width, uint32_t height,
+                                                const uint8_t* rgba);
+  ~OverlayTexture();
+  OverlayTexture(const OverlayTexture&) = delete;
+  OverlayTexture& operator=(const OverlayTexture&) = delete;
+
+  void* handle() const { return handle_; }
+  uint32_t width() const { return width_; }
+  uint32_t height() const { return height_; }
+
+ private:
+  OverlayTexture(void* handle, uint32_t width, uint32_t height)
+      : handle_(handle), width_(width), height_(height) {}
+  void* handle_;
+  uint32_t width_;
+  uint32_t height_;
+};
 
 }  // namespace liberty::renderer

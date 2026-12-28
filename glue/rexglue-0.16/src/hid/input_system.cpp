@@ -1,6 +1,7 @@
 #include "hid/input_system.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <utility>
 
@@ -9,6 +10,7 @@
 #include <rex/logging/log_category.h>
 #include <rex/hid/input_driver.h>
 #include <rex/hid/pad.h>
+#include <rex/hid/virtual_pad.h>
 #include <rex/utility.h>
 
 #include "hid/binding_set.h"
@@ -46,7 +48,18 @@ struct ConnectionEvent {
   bool connected;
 };
 
+// Liberty4Ever: the on-screen pad (virtual_pad.h).
+std::atomic<bool (*)(u32, PadState*) noexcept> g_virtual_read{nullptr};
+std::atomic<bool (*)(u32) noexcept> g_virtual_rumble_available{nullptr};
+std::atomic<bool (*)(u32, u16, u16) noexcept> g_virtual_rumble{nullptr};
+
 }  // namespace
+
+void SetVirtualPad(const VirtualPad& pad) noexcept {
+  g_virtual_read.store(pad.read, std::memory_order_release);
+  g_virtual_rumble_available.store(pad.rumble_available, std::memory_order_release);
+  g_virtual_rumble.store(pad.rumble, std::memory_order_release);
+}
 
 struct InputSystem::State {
   explicit State(InputSystem& system)
@@ -79,6 +92,7 @@ struct InputSystem::State {
   std::array<u16, detail::kMaxUsers> presses{};
   std::array<u32, detail::kMaxUsers> packet{};
   std::array<rex::hid::PadState, detail::kMaxUsers> last_state{};
+  std::array<u16, detail::kMaxUsers> virtual_seen{};
   std::array<u64, detail::kMaxUsers> last_signature{};
   std::atomic<i32> ui_blocks{0};
 
@@ -279,6 +293,21 @@ Result<rex::hid::PadState> InputSystem::State::ReadRawLocked(u32 user) {
                                                   settings.invert_right_x.Get(),
                                                   settings.invert_right_y.Get()});
   }
+  // Liberty4Ever: the on-screen pad, merged after the tuning as on 0.9.
+  if (auto read = g_virtual_read.load(std::memory_order_acquire)) {
+    rex::hid::PadState touch;
+    const bool focused_now = focused.load(std::memory_order_relaxed);
+    if (focused_now && read(user, &touch)) {
+      const u16 pressed = static_cast<u16>(touch.buttons & ~virtual_seen[user]);
+      virtual_seen[user] = touch.buttons;
+      if (ui_blocks.load() == 0) {
+        presses[user] |= pressed;
+      }
+      detail::MergeInto(merged, touch);
+    } else {
+      virtual_seen[user] = 0;
+    }
+  }
   return merged;
 }
 
@@ -470,6 +499,14 @@ Result<rex::hid::PadCapabilities> InputSystem::GetCapabilities(u32 user) {
           result->supported.buttons =
               static_cast<u16>(result->supported.buttons & ~rex::hid::kPadGuide);
         }
+        // Liberty4Ever: vibration shown by the phone counts as pad motors.
+        if (result && result->motors.left_motor == 0 && result->motors.right_motor == 0) {
+          auto available = g_virtual_rumble_available.load(std::memory_order_acquire);
+          if (available && available(user)) {
+            result->motors.left_motor = 0xFFFF;
+            result->motors.right_motor = 0xFFFF;
+          }
+        }
       }
     }
   }
@@ -517,6 +554,15 @@ Result<void> InputSystem::SetVibration(u32 user, const rex::hid::PadVibration& m
             pad_error = set.error();
           }
         }
+      }
+      // Liberty4Ever: without a controller that rumbled, the phone vibrates
+      // (and stops when a controller takes over), as on 0.9.
+      auto phone = g_virtual_rumble.load(std::memory_order_acquire);
+      if (phone && pad_rumbled) {
+        phone(user, 0, 0);
+      } else if (phone && phone(user, applied.left_motor, applied.right_motor)) {
+        pad_rumbled = true;
+        any_pad = true;
       }
       if (any_pad) {
         result = pad_rumbled ? Result<void>{} : Result<void>(std::unexpected(pad_error));

@@ -49,6 +49,8 @@ bool WaitForRendererPaint(Renderer* renderer, uint32_t timeout_ms);
 /** True when there is a surface to paint; EndRendererPresent then paints and presents. */
 bool BeginRendererPresent(Renderer* renderer);
 void EndRendererPresent(Renderer* renderer);
+/** Between BeginRendererPresent and EndRendererPresent: 0.16's ImGui overlays (an ImDrawData). */
+void RenderRendererOverlays(Renderer* renderer, void* imgui_draw_data);
 
 }  // namespace liberty016
 
@@ -79,4 +81,18 @@ LIBERTY_GTA4_NATIVE_EXPORT void liberty_gta4_native_initialize_shader_storage(
 /** Guest translation, for the game to set from its 0.16 address space. */
 LIBERTY_GTA4_NATIVE_EXPORT void liberty_gta4_native_set_guest_translation(
     liberty016::TranslateFn virtual_fn, liberty016::TranslateFn physical_fn);
+/**
+ * Where the game's picture is on the screen (rex09::ui::GuestOutputTransform,
+ * copied to out when out_size matches), for mapping touches to the game. Any thread.
+ */
+LIBERTY_GTA4_NATIVE_EXPORT bool liberty_gta4_native_guest_output_transform(void* out,
+                                                                           size_t out_size);
+/**
+ * An RGBA8 texture for the ImGui overlays (touch button icons); the handle is
+ * used as its ImTextureID. Null before the renderer runs. UI thread.
+ */
+LIBERTY_GTA4_NATIVE_EXPORT void* liberty_gta4_native_create_overlay_texture(uint32_t width,
+                                                                           uint32_t height,
+                                                                           const uint8_t* rgba);
+LIBERTY_GTA4_NATIVE_EXPORT void liberty_gta4_native_destroy_overlay_texture(void* texture);
 }

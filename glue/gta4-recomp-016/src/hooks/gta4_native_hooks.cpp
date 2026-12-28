@@ -1,3 +1,4 @@
+#include <rex09/platform.h>  // REX_PLATFORM_ANDROID
 #include <algorithm>
 #include <array>
 #include <atomic>

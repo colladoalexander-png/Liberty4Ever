@@ -27,6 +27,7 @@
 #include <rex09/ui/windowed_app_context.h>
 
 #include "graphics_system.h"
+#include "overlay09.h"
 
 namespace {
 
@@ -169,6 +170,9 @@ class DriverWindow final : public Window {
 };
 
 std::atomic<Gta4NativeGraphicsSystem*> g_active_renderer{nullptr};
+// The overlay drawer of the active renderer, for the texture exports.
+std::mutex g_overlay_mutex;
+liberty016::OverlayDrawer* g_active_overlay = nullptr;
 
 }  // namespace
 
@@ -178,6 +182,7 @@ struct Renderer {
   DriverAppContext app_context;
   std::unique_ptr<Gta4NativeGraphicsSystem> graphics;
   std::unique_ptr<DriverWindow> window;
+  OverlayDrawerPtr overlay;
 };
 
 Renderer* CreateRenderer() {
@@ -195,6 +200,13 @@ Renderer* CreateRenderer() {
     return nullptr;
   }
   renderer->window->SetPresenter(renderer->graphics->presenter());
+  renderer->overlay = CreateOverlayDrawer();
+  AttachOverlayDrawer(renderer->overlay.get(), renderer->graphics->provider(),
+                      renderer->graphics->presenter());
+  {
+    std::lock_guard lock(g_overlay_mutex);
+    g_active_overlay = renderer->overlay.get();
+  }
   g_active_renderer.store(renderer->graphics.get(), std::memory_order_release);
   return renderer.release();
 }
@@ -205,6 +217,14 @@ void DestroyRenderer(Renderer* renderer) {
   }
   Gta4NativeGraphicsSystem* expected = renderer->graphics.get();
   g_active_renderer.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel);
+  {
+    std::lock_guard lock(g_overlay_mutex);
+    if (g_active_overlay == renderer->overlay.get()) {
+      g_active_overlay = nullptr;
+    }
+  }
+  DetachOverlayDrawer(renderer->overlay.get());
+  renderer->overlay.reset();
   if (renderer->window) {
     renderer->window->SetPresenter(nullptr);
   }
@@ -244,9 +264,18 @@ bool BeginRendererPresent(Renderer* renderer) {
          renderer->window->TakePaintRequest();
 }
 
+void RenderRendererOverlays(Renderer* renderer, void* imgui_draw_data) {
+  if (renderer && imgui_draw_data) {
+    SetOverlayFrame(renderer->overlay.get(), *static_cast<ImDrawData*>(imgui_draw_data));
+  }
+}
+
 void EndRendererPresent(Renderer* renderer) {
   if (renderer && renderer->window) {
     renderer->window->Paint();
+  }
+  if (renderer) {
+    EndOverlayFrame(renderer->overlay.get());
   }
 }
 
@@ -285,6 +314,28 @@ void liberty_gta4_native_initialize_shader_storage(const char* cache_root, uint3
 void liberty_gta4_native_set_guest_translation(liberty016::TranslateFn virtual_fn,
                                                liberty016::TranslateFn physical_fn) {
   liberty016::SetGuestTranslation(virtual_fn, physical_fn);
+}
+
+bool liberty_gta4_native_guest_output_transform(void* out, size_t out_size) {
+  Gta4NativeGraphicsSystem* graphics = g_active_renderer.load(std::memory_order_acquire);
+  if (!graphics || !graphics->presenter() || !out ||
+      out_size != sizeof(rex09::ui::GuestOutputTransform)) {
+    return false;
+  }
+  *static_cast<rex09::ui::GuestOutputTransform*>(out) =
+      graphics->presenter()->GetGuestOutputTransform();
+  return true;
+}
+
+void* liberty_gta4_native_create_overlay_texture(uint32_t width, uint32_t height,
+                                                 const uint8_t* rgba) {
+  std::lock_guard lock(g_overlay_mutex);
+  return liberty016::CreateOverlayTexture(g_active_overlay, width, height, rgba);
+}
+
+void liberty_gta4_native_destroy_overlay_texture(void* texture) {
+  std::lock_guard lock(g_overlay_mutex);
+  liberty016::DestroyOverlayTexture(g_active_overlay, texture);
 }
 
 }  // extern "C"

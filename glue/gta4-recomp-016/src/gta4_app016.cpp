@@ -20,11 +20,17 @@
 #include <android/native_window.h>
 #endif
 
+#include <rex09/cvar.h>
 #include <rex09/filesystem.h>
 #include <rex09/graphics/gta4_native/anti_aliasing_policy.h>
 #include <rex09/runtime.h>
 
 #include "gta4_frontend_hooks.h"
+#include "gta4_touch_coordinator.h"
+#include "input/context_touch_controls.h"
+#include "input/context_touch_overlay.h"
+#include "input/context_touch_settings.h"
+#include "touch_input016.h"
 #include "gta4_presentation_options.h"
 
 #include "gta4_init.h"
@@ -32,11 +38,15 @@
 #include "renderer_bridge016.h"
 #include "settings_bridge016.h"
 
+REXCVAR_DECLARE(std::string, gta4_touch_icon_directory);
+
 namespace {
 
 rex::ui::IUISystem* g_ui = nullptr;
 
 // The window size the 0.9 hooks read from the display window.
+bool ReadWindowSizeChecked(uint32_t& width, uint32_t& height);
+
 void ReadWindowSize(uint32_t& width, uint32_t& height) {
   width = 0;
   height = 0;
@@ -51,6 +61,11 @@ void ReadWindowSize(uint32_t& width, uint32_t& height) {
     height = static_cast<uint32_t>(ANativeWindow_getHeight(native));
   }
 #endif
+}
+
+bool ReadWindowSizeChecked(uint32_t& width, uint32_t& height) {
+  ReadWindowSize(width, height);
+  return width != 0 && height != 0;
 }
 
 }  // namespace
@@ -104,13 +119,46 @@ class Gta4App final : public rex::app::TitleApp {
       rex09::graphics::gta4_native::InitializeAntiAliasingController();
       gta4::frontend_menu::SetConfigPath(root.Get() / "native.toml");
     }
+    StartTouch(root.Get());
     return {};
   }
 
   void OnTitleUnload(rex::kernel::TitleRuntime& title) override {
+    StopTouch();
     liberty::runtime::SetTitleRunning(false);
     TitleApp::OnTitleUnload(title);
   }
+
+ private:
+  // 0.9 GTA4App::OnPostSetup / OnCreateDialogs: the touch settings file, the
+  // touch controls, their overlay (a 0.16 dialog) and their input.
+  void StartTouch(const std::filesystem::path& app_root) {
+    if (touch_overlay_) {
+      return;
+    }
+    gta4::input::ConfigureContextTouchSettings(app_root / "touch-controls.ini");
+    gta4::input::InitializeContextTouchControls();
+    const std::string& icons = REXCVAR_GET(gta4_touch_icon_directory);
+    touch_overlay_ = std::make_unique<gta4::input::ContextTouchOverlay>(
+        nullptr, icons.empty() ? app_root / "touch-icons" : std::filesystem::path(icons));
+    touch_overlay_guard_ = GetUI().AddDialog(*touch_overlay_);
+    liberty::StartTouchInput(GetUI(), &ReadWindowSizeChecked);
+  }
+
+  void StopTouch() {
+    if (!touch_overlay_) {
+      return;
+    }
+    liberty::StopTouchInput();
+    (void)gta4::input::FlushContextTouchSettings();
+    gta4::input::ShutdownContextTouchControls();
+    GTA4_SetTouchTitleInputOwned(false);
+    touch_overlay_guard_ = {};
+    touch_overlay_.reset();
+  }
+
+  std::unique_ptr<gta4::input::ContextTouchOverlay> touch_overlay_;
+  rex::ScopeGuard touch_overlay_guard_;
 };
 
 }  // namespace

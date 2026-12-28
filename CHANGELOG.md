@@ -111,6 +111,15 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
   - Before the renderer starts: safe mode (`gta4_safe_mode`), then the presentation mode, upscaler, frame generation, anti-aliasing and HDR are checked against each other and fixed up exactly as on 0.9 (moved unchanged into `gta4_startup.cpp`).
   - After the game starts: the Android services (GPU turbo, the thermal log, hot-thread pinning and the live settings watcher that applies changes from the launcher while you play), the presentation options, the anti-aliasing controller and the in-game menu's save path to `native.toml`.
   - ReXGlue 0.16 now exports its yield counter (`TakeYieldCountSummary`), which the thermal log reads.
+- **Touch controls on 0.16** (December 28). The whole 0.9 touch layer moved over: the on-screen buttons and sticks, the context buttons (enter car, weapons, phone, radar), the layout and its settings file (`touch-controls.ini`), the custom icons (`touch-icons`), the camera and help-text hooks.
+  - Drawing: 0.16 builds the ImGui frame and hands it to the renderer; the renderer now draws it with the port's presenter, the way the 0.9 app's ImGui drawer did (`overlay09.cpp`: font atlas updates, icon textures, clip rectangles). Before, 0.16's overlays were not drawn at all.
+  - Fingers: 0.16's touch events (device, finger, position, pressure, time), focus and resize feed the port's pointer service again (`touch_input016.cpp`), with the picture placement read from the renderer so touches line up with the game.
+  - Pad: the touch controls' pad is merged into the controller the game reads (buttons combined, the stronger trigger, the stick pushed further), as on 0.9, through a small hook added to 0.16's input system (`rex/hid/virtual_pad.h`). Without a controller the phone vibrates, and stops when a controller takes over.
+  - The touch overlay never takes input away from the game, and touches are ignored while a full-screen 0.16 dialog is open.
+- **Multiplayer is skipped for the first 0.16 build.** The game runs offline; multiplayer comes back later as an update to the same app.
+- **Fixes found on the way:**
+  - The last build failed to link (three Android performance settings were defined twice); fixed.
+  - Four files tested for Android without including the platform header, so their Android paths could be compiled out (for example the smaller Android audio queue default); fixed.
 - No phone tests are needed until the new build runs; then one test with a 10-minute report.
 
 **Thermal Guard acts when the phone limits the GPU** (December 28, 2026)

@@ -14,6 +14,7 @@
  *     "Phase 4 area by area"): at start at the file layer, when the value is
  *     not the default; on a later change at the runtime layer.
  */
+#include <rex09/platform.h>  // REX_PLATFORM_ANDROID
 #include "settings_bridge016.h"
 
 #include <array>

@@ -8,6 +8,7 @@
  * live settings watcher (files/live_cvars.txt). Started from the app with
  * liberty::StartAndroidServices.
  */
+#include <rex09/platform.h>  // REX_PLATFORM_ANDROID
 #include <algorithm>
 #include <array>
 #include <atomic>

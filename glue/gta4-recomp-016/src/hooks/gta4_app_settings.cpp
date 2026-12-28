@@ -243,16 +243,8 @@ REXCVAR_DEFINE_UINT32(gta4_drawable_reference_limit, 20000, "GTA IV/Graphics/LOD
     .range(13000, 40000)
     .lifecycle(rex09::cvar::Lifecycle::kRequiresRestart);
 
-REXCVAR_DEFINE_BOOL(android_pin_hot_threads, false, "GTA IV/Performance",
-                    "Keep the busiest threads (renderer stages, game logic) on the big CPU cores");
-
-REXCVAR_DEFINE_BOOL(android_gpu_turbo, false, "GTA IV/Performance",
-                    "Keep the Adreno GPU at its highest clock (kgsl power control off, as "
-                    "libadrenotools' adrenotools_set_turbo does): more heat and battery use");
-
-REXCVAR_DEFINE_BOOL(android_thermal_log, true, "GTA IV/Performance",
-                    "Log the GPU thermal level, clocks and temperature and the CPU clock limits "
-                    "every 5 seconds");
+// android_pin_hot_threads, android_gpu_turbo, android_thermal_log: defined with
+// their code in android/android_startup.cpp.
 
 REXCVAR_DEFINE_INT32(video_mode_width, 1280, "Display", "Guest video mode width in pixels")
     .range(640, 0x0FFF)

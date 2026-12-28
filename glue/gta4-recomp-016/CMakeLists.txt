@@ -134,6 +134,9 @@ rexglue_link_host_allocator(liberty4ever)
 # settings the renderer defines (gta4_modern_shaders, ...). 0.16's module
 # loader then finds it already loaded.
 target_link_libraries(liberty4ever PRIVATE rexgpu-xenos-gta4-native)
+# The touch controls: the on-screen pad goes into 0.16's input system
+# (rex/hid/virtual_pad.h), and the pointer service uses SDL's clock and JNI.
+target_link_libraries(liberty4ever PRIVATE rexhid SDL3::SDL3)
 if (UNIX AND NOT APPLE)
   target_link_options(liberty4ever PRIVATE -Wl,--no-undefined)
 endif ()

@@ -21,6 +21,9 @@ using SubmitFn = bool (*)(uint32_t, uint32_t, const void*, size_t);
 using ExecuteFn = bool (*)(uint32_t, uint32_t, const void*, size_t, void*, size_t);
 using StorageFn = void (*)(const char*, uint32_t, bool);
 using SetTranslationFn = void (*)(TranslateFn, TranslateFn);
+using OutputTransformFn = bool (*)(void*, size_t);
+using CreateTextureFn = void* (*)(uint32_t, uint32_t, const uint8_t*);
+using DestroyTextureFn = void (*)(void*);
 
 constexpr const char* kModule = "librexgpu-xenos-gta4-native.so";
 
@@ -30,6 +33,9 @@ struct Entries {
   ExecuteFn execute = nullptr;
   StorageFn storage = nullptr;
   SetTranslationFn set_translation = nullptr;
+  OutputTransformFn output_transform = nullptr;
+  CreateTextureFn create_texture = nullptr;
+  DestroyTextureFn destroy_texture = nullptr;
 };
 
 std::mutex g_mutex;
@@ -59,9 +65,16 @@ const Entries* Resolve() {
       reinterpret_cast<StorageFn>(dlsym(module, "liberty_gta4_native_initialize_shader_storage"));
   entries.set_translation = reinterpret_cast<SetTranslationFn>(
       dlsym(module, "liberty_gta4_native_set_guest_translation"));
+  entries.output_transform = reinterpret_cast<OutputTransformFn>(
+      dlsym(module, "liberty_gta4_native_guest_output_transform"));
+  entries.create_texture = reinterpret_cast<CreateTextureFn>(
+      dlsym(module, "liberty_gta4_native_create_overlay_texture"));
+  entries.destroy_texture = reinterpret_cast<DestroyTextureFn>(
+      dlsym(module, "liberty_gta4_native_destroy_overlay_texture"));
   // The module stays loaded for the life of the app; this reference keeps it so.
   if (!entries.abi || !entries.submit || !entries.execute || !entries.storage ||
-      !entries.set_translation) {
+      !entries.set_translation || !entries.output_transform || !entries.create_texture ||
+      !entries.destroy_texture) {
     REXLOG_ERROR("renderer bridge: {} lacks an entry point", kModule);
     return nullptr;
   }
@@ -117,6 +130,29 @@ bool AttachGuestMemory(uint8_t* virtual_membase) {
   g_virtual_membase = virtual_membase;
   entries->set_translation(&TranslateVirtual, &TranslatePhysical);
   return true;
+}
+
+
+
+bool GetGuestOutputTransform(rex09::ui::GuestOutputTransform& out) {
+  const Entries* entries = Resolve();
+  return entries && entries->output_transform(&out, sizeof(out));
+}
+
+std::unique_ptr<OverlayTexture> OverlayTexture::Create(uint32_t width, uint32_t height,
+                                                       const uint8_t* rgba) {
+  const Entries* entries = Resolve();
+  void* handle = entries ? entries->create_texture(width, height, rgba) : nullptr;
+  if (!handle) {
+    return nullptr;
+  }
+  return std::unique_ptr<OverlayTexture>(new OverlayTexture(handle, width, height));
+}
+
+OverlayTexture::~OverlayTexture() {
+  if (const Entries* entries = Resolve()) {
+    entries->destroy_texture(handle_);
+  }
 }
 
 }  // namespace liberty::renderer
