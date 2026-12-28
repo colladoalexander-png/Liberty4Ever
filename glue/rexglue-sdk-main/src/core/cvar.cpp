@@ -81,6 +81,16 @@ std::unordered_map<std::string, std::string>& GetPersistedValueStorage() {
   return values;
 }
 
+// Flags forced for one run only (gta4_safe_mode): SaveConfig writes the value
+// each had before it was forced, or leaves it out (its default) when none was
+// set. Without this, saving any setting during such a run wrote the forced
+// values to the configuration file, and they stayed after the mode was turned
+// off. Guarded by the registry mutex.
+std::unordered_map<std::string, std::optional<std::string>>& GetLaunchOnlyStorage() {
+  static std::unordered_map<std::string, std::optional<std::string>> values;
+  return values;
+}
+
 // Convert flag name to environment variable: gpu_vsync -> REX_GPU_VSYNC
 std::string FlagNameToEnvVar(std::string_view name) {
   std::string result = "REX_";
@@ -297,6 +307,26 @@ bool SetLaunchFlag(std::string_view name, std::string_view value) {
   if (!SetFlagByName(name, value)) return false;
   GetCommandLineValuesStorage()[std::string(name)] = std::string(value);
   return true;
+}
+
+bool SetLaunchOnlyFlag(std::string_view name, std::string_view value) {
+  {
+    std::lock_guard lock(GetRegistryMutex());
+    const std::string key(name);
+    auto& launch_only = GetLaunchOnlyStorage();
+    if (!launch_only.contains(key)) {
+      std::optional<std::string> before;
+      const auto index = GetRegistryIndex().find(key);
+      if (index != GetRegistryIndex().end()) {
+        before = GetRegistryStorage()[index->second].getter();
+      } else if (const auto pending = GetPendingValuesStorage().find(key);
+                 pending != GetPendingValuesStorage().end()) {
+        before = pending->second.cmdline ? pending->second.cmdline : pending->second.config;
+      }
+      launch_only.emplace(key, std::move(before));
+    }
+  }
+  return SetLaunchFlag(name, value);
 }
 
 bool SetFlagByName(std::string_view name, std::string_view value) {
@@ -553,8 +583,17 @@ void AppendTomlValue(std::string& output, FlagType type, std::string_view value)
 void AppendModifiedFlag(std::string& output, const FlagEntry& entry) {
   const auto& persisted = GetPersistedValueStorage();
   const auto override_it = persisted.find(entry.name);
-  const std::string value =
-      override_it != persisted.end() ? override_it->second : entry.getter();
+  const auto& launch_only = GetLaunchOnlyStorage();
+  const auto launch_it = launch_only.find(entry.name);
+  std::string value;
+  if (override_it != persisted.end()) {
+    value = override_it->second;
+  } else if (launch_it != launch_only.end()) {
+    if (!launch_it->second) return;  // nothing was set before: keep the default
+    value = *launch_it->second;
+  } else {
+    value = entry.getter();
+  }
   if (value == entry.default_value) return;
   output += entry.name;
   output += " = ";
@@ -788,6 +827,11 @@ void ResetAllForTesting() {
   ClearPendingRestartFlags();
   GetPendingValuesStorage().clear();
   GetCommandLineValuesStorage().clear();
+  {
+    std::lock_guard lock(GetRegistryMutex());
+    GetLaunchOnlyStorage().clear();
+    GetPersistedValueStorage().clear();
+  }
   g_init_done = false;
   g_finalized = false;
 }

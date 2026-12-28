@@ -28,7 +28,9 @@ void ApplySafeModeIfRequested() {
   std::string skipped;
   for (const Entry& entry : kRegistry) {
     if (entry.safe_value.empty() && entry.cvar != "gta4_native_skip_pixel_shaders") continue;
-    if (rex::cvar::SetLaunchFlag(entry.cvar, entry.safe_value)) {
+    // Launch-only: saving a setting during this run must not write these
+    // values to native.toml (they stayed after the mode was turned off).
+    if (rex::cvar::SetLaunchOnlyFlag(entry.cvar, entry.safe_value)) {
       ++applied;
     } else {
       skipped += std::string(skipped.empty() ? "" : ", ") + std::string(entry.cvar);

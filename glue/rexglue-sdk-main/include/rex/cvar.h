@@ -197,6 +197,10 @@ void SetPersistedValue(std::string_view name, std::optional<std::string> value);
 // configuration file, and a flag of a module that is not loaded yet receives
 // the value when the module registers it.
 bool SetLaunchFlag(std::string_view name, std::string_view value);
+// SetLaunchFlag for this run only: SaveConfig keeps writing the value the flag
+// had before (or none, if it had none), so a temporary troubleshooting mode
+// never becomes the saved configuration.
+bool SetLaunchOnlyFlag(std::string_view name, std::string_view value);
 std::string GetFlagByName(std::string_view name);
 
 // Invoke a registered command by name, passing the raw argument text.

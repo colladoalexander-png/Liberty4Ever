@@ -55,6 +55,25 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
 
 - A texture that stays unavailable used to log an error on every draw: the December 28 session logged about 15,000 of them in two minutes (the same 4 textures), and the log rotation then dropped minutes 3 to 17 of the session. Now each texture logs its first 3 failures, then a running total every 2,000. The cause of those 4 textures is still under investigation.
 
+**Thermal Guard acts when the phone limits the GPU** (December 28, 2026)
+
+- **What the tests showed:** on the Galaxy S24 Ultra, Samsung caps the GPU at its lowest level (1000 → 366 MHz) and the big CPU cores at about 1.5–1.8 GHz within **about 1.5 minutes**, with the GPU at only 56–59 °C, while Android still reports no or light thermal status. The frame rate then falls from 30 to about 20 FPS. Thermal Guard only reacted to Android's "severe" status or a 10-second forecast of 95 %, which never came in a 10-minute session, so it never lowered anything.
+- Thermal Guard now also reads the GPU clock ceiling the phone allows (Adreno, `/sys/class/kgsl/kgsl-3d0/max_gpuclk`). When the ceiling stays below **60 %** of the highest one seen in the session for two readings in a row (about 4 seconds), it counts as hot: the draw distance is lowered (to 70 % of the current value, not below 0.5) and GPU Turbo backs off. They return once the ceiling is back up and the phone has stayed cool for 10 seconds. Less distant detail means less work for both the GPU and the main thread, which runs close to its 33 ms budget once the CPU is capped.
+- The log shows when the phone caps or releases the GPU (`thermal-guard: GPU clock ceiling …`).
+- New setting `android_thermal_guard_clock_ratio` (default 0.6; 0 turns this check off). Mali and Xclipse GPUs have no such file and keep the previous behaviour.
+
+**Compatibility mode no longer changes your saved settings** (December 28, 2026)
+
+- **Bug found:** Compatibility mode (`gta4_safe_mode`) turns off 63 optional features for one run, including **Android performance hints**, **Longer texture reuse** and **Thermal Guard**. When any setting was saved while it was on, those forced values were written to `native.toml` too, so they stayed after the mode was turned off. Every test from December 22 to 28 ran with Compatibility mode on (Thermal Guard never ran), and after turning it off Android performance hints and Longer texture reuse were still off.
+- Values forced by Compatibility mode are now **for that run only**: saving a setting keeps the player's own value, or leaves it out when it was never set (new `SetLaunchOnlyFlag` in the cvar system, with a regression test).
+- Settings already changed this way are not reset automatically. Check **Android performance hints** (should be on) and **Longer texture reuse** in Settings › Performance.
+- Measured the same day with both turned back on: average **25.5 FPS** instead of 23.6, windows under 20 FPS down from 37 % to 24 %.
+
+**Compatibility mode notice in the launcher** (December 28, 2026)
+
+- When Compatibility mode is on, the launcher shows a notice under the title: speed shortcuts, performance hints and Thermal Guard are off. Tapping it opens Settings.
+- The setting's description now says the same and that it is for troubleshooting only.
+
 **New shader pack** (December 26, 2026)
 
 - **Cause found:** the December 22 diagnostics showed that the shader code the game generates is **the same with Turnip 27.0.0-R4, 26.3.0-R6 and Vauzi v4.3**, but the old pack had been learned with an older build of the app (the v1.3 days), whose shader code no longer matched. That is why the game dropped every effect in it, even on the driver it was recorded with.

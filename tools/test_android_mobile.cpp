@@ -140,6 +140,13 @@ int main(int argc,char** argv) {
     assert(ClassifyThermals(NAN,-1,70,65,50).hot);
     assert(ClassifyThermals(NAN,-1,45,65,50).cool);
     assert(!ClassifyThermals(NAN,-1,NAN,65,50).hot&&!ClassifyThermals(NAN,-1,NAN,65,50).cool);
+    // S24 Ultra, December 28: the ceiling falls from 1000 to 366 MHz while
+    // Android still reports no thermal status. Two low samples count as hot.
+    gta4::android_power::GpuClockCap cap;
+    assert(!cap.Update(1000000000,.6)&&!cap.Update(629000000,.6));  // 63%: not capped
+    assert(!cap.Update(500000000,.6)&&cap.Update(366000000,.6)&&cap.Update(366000000,.6));
+    assert(!cap.Update(1000000000,.6)&&cap.peak()==1000000000);     // released at once
+    assert(!cap.Update(366000000,0)&&!cap.Update(0,.6)&&!cap.Update(366000000,.6));  // off or missing resets
   }
   {
     using namespace gta4::cheats;

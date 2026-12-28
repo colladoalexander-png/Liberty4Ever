@@ -61,6 +61,11 @@ REXCVAR_DEFINE_DOUBLE(android_thermal_guard_cool_c, 68.0, "GTA IV/Performance",
                       "the draw distance")
     .range(40.0, 100.0);
 
+REXCVAR_DEFINE_DOUBLE(android_thermal_guard_clock_ratio, 0.6, "GTA IV/Performance",
+                      "Thermal guard: the GPU clock ceiling set by the phone, as a share of the "
+                      "highest seen this run, below which it counts as hot (0 turns this off)")
+    .range(0.0, 1.0);
+
 REXCVAR_DEFINE_UINT32(android_thermal_guard_frame_cap, 30, "GTA IV/Performance",
                       "Thermal guard: frame limit used while the device is warm (0 keeps the "
                       "player's limit); the player's limit returns once it has cooled down")
@@ -152,6 +157,17 @@ float GpuTemperature() {
   return value;
 }
 
+// The GPU clock ceiling the phone's thermal governor allows now (kgsl, Adreno).
+// 0 where the device has no such file (Mali, Xclipse).
+long GpuMaxClock() {
+  long value = 0;
+  if (FILE* file = std::fopen("/sys/class/kgsl/kgsl-3d0/max_gpuclk", "r")) {
+    if (std::fscanf(file, "%ld", &value) != 1) value = 0;
+    std::fclose(file);
+  }
+  return value;
+}
+
 std::vector<pid_t> BusiestThreads(std::unordered_map<pid_t, int64_t>& previous, size_t count) {
   std::vector<std::pair<int64_t, pid_t>> usage;
   std::unordered_map<pid_t, int64_t> current;
@@ -205,6 +221,8 @@ void PowerLoop() {
   gta4::android_power::ThermalDrawDistance thermal_distance;
   gta4::android_power::ThermalFrameCap thermal_cap;
   gta4::android_power::ThermalRecoveryHold recovery_hold;
+  gta4::android_power::GpuClockCap gpu_clock_cap;
+  bool gpu_capped_logged = false;
   double reported_sum_ms = 0.0;
   // Busiest-thread CPU time divided by the time it was measured over. work_ms
   // alone depends on the tick period (the frame budget), so a 60 FPS limit
@@ -245,7 +263,14 @@ void PowerLoop() {
       const auto pressure=gta4::android_power::ClassifyThermals(headroom,
           thermal&&api.thermal_status?api.thermal_status(thermal):-1,gpu_temperature,
           REXCVAR_GET(android_thermal_guard_hot_c),REXCVAR_GET(android_thermal_guard_cool_c));
-      const bool hot=pressure.hot,cool=pressure.cool;
+      const long gpu_max_hz = GpuMaxClock();
+      const bool gpu_capped = gpu_clock_cap.Update(gpu_max_hz, REXCVAR_GET(android_thermal_guard_clock_ratio));
+      if (gpu_capped != gpu_capped_logged) {
+        gpu_capped_logged = gpu_capped;
+        REXLOG_INFO("thermal-guard: GPU clock ceiling {} MHz of {} MHz ({})", gpu_max_hz / 1000000,
+                    gpu_clock_cap.peak() / 1000000, gpu_capped ? "capped by the phone" : "released");
+      }
+      const bool hot = pressure.hot || gpu_capped, cool = pressure.cool && !gpu_capped;
       const bool recovered=recovery_hold.Update(uint64_t(std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count()),hot,cool);
       const bool guard=REXCVAR_GET(android_thermal_guard);
       if(!guard||recovered)gta4::android_power::thermal_pressure.store(false,std::memory_order_relaxed);

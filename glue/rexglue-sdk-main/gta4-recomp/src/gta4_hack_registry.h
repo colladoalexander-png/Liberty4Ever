@@ -142,6 +142,8 @@ inline constexpr auto kRegistry = std::to_array<Entry>({
     {"android_gpu_turbo", Kind::kSetting, "false", "GPU held at its highest clock"},
     {"android_thermal_guard", Kind::kGameplay, "false", "draw distance lowered when hot"},
     {"android_thermal_guard_hot_c", Kind::kSetting, "", "thermal guard start temperature"},
+    {"android_thermal_guard_clock_ratio", Kind::kSetting, "", "thermal guard GPU clock ceiling share"},
+    {"android_thermal_guard_frame_cap", Kind::kSetting, "", "thermal guard warm frame limit"},
     {"android_thermal_guard_cool_c", Kind::kSetting, "", "thermal guard end temperature"},
     {"android_thermal_log", Kind::kDiagnostic, "", ""},
     {"gta4_fps_guard", Kind::kGameplay, "0", "environment reflections reduced when frames run long"},

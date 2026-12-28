@@ -6,6 +6,26 @@
 #include <optional>
 namespace gta4::android_power {
 struct ThermalPressure { bool hot=false,cool=false; };
+// The phone's own GPU clock limit. Samsung's governor caps an Adreno GPU at its
+// lowest levels within two minutes, at GPU temperatures near 57 C and while
+// Android's thermal status still reads none or light (December 28 reports, S24
+// Ultra), so status and headroom report the throttling late. A ceiling below
+// `ratio` of the highest one seen this run, for two samples in a row, counts
+// as hot; any ceiling back above it ends that. 0 or a missing reading never
+// counts.
+class GpuClockCap {
+ public:
+  bool Update(long max_hz, double ratio) {
+    if (max_hz <= 0 || !(ratio > 0)) { below_ = 0; return false; }
+    peak_ = std::max(peak_, max_hz);
+    below_ = double(max_hz) < ratio * double(peak_) ? std::min(below_ + 1, 2) : 0;
+    return below_ >= 2;
+  }
+  long peak() const { return peak_; }
+ private:
+  long peak_ = 0;
+  int below_ = 0;
+};
 inline ThermalPressure ClassifyThermals(double headroom,int status,double gpu_c,
                                         double hot_c,double cool_c) noexcept {
   const bool prediction=std::isfinite(headroom)&&headroom>=0;

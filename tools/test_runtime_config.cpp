@@ -46,5 +46,27 @@ int main(int argc,char** argv){
   rex::cvar::Init(2,args);assert(rex::cvar::LoadConfigWithResult(valid).status==rex::cvar::ConfigLoadStatus::kLoaded);
   assert(rex::cvar::Query<int32_t>("config_regression_number")==456);
   assert(rex::cvar::Query<std::string>("config_regression_text")=="\"quoted\"");
+  // Compatibility mode forces values for one run only: saving a setting during
+  // that run keeps the player's own values (or none) in the file.
+  rex::cvar::testing::ResetAllForTesting();
+  {std::ofstream f(valid);f<<"config_regression_number = 123\n";}
+  char* plain[]={name};rex::cvar::Init(1,plain);
+  assert(rex::cvar::LoadConfigWithResult(valid).status==rex::cvar::ConfigLoadStatus::kLoaded);
+  assert(rex::cvar::SetLaunchOnlyFlag("config_regression_number","5"));
+  assert(rex::cvar::SetLaunchOnlyFlag("config_regression_text","forced"));
+  assert(rex::cvar::Query<int32_t>("config_regression_number")==5);
+  assert(rex::cvar::Query<std::string>("config_regression_text")=="forced");
+  {const auto saved=toml::parse(rex::cvar::SerializeToTOML());
+   assert(saved["config_regression_number"].value<int64_t>()==123);
+   assert(!saved.contains("config_regression_text"));}
+  assert(rex::cvar::SetLaunchOnlyFlag("config_regression_number","9"));  // first value before stays
+  {const auto saved=toml::parse(rex::cvar::SerializeToTOML());assert(saved["config_regression_number"].value<int64_t>()==123);}
+  // A flag registered later (renderer plugin): the value from the file is kept.
+  rex::cvar::testing::ResetAllForTesting();
+  {std::ofstream f(valid);f<<"config_regression_late = true\n";}
+  rex::cvar::Init(1,plain);
+  assert(rex::cvar::LoadConfigWithResult(valid).status==rex::cvar::ConfigLoadStatus::kLoaded);
+  assert(rex::cvar::SetLaunchOnlyFlag("config_regression_late","false"));
+  std::cout<<"Launch-only flags keep the saved configuration\n";
   std::cout<<"Production CVar TOML round-trip: JSON, paths, Unicode, controls and injection boundaries passed\n";
 }

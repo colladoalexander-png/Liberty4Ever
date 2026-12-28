@@ -268,7 +268,7 @@ final class MobileSettingsUi {
             case "ui_battery_refresh":return "Requests the lowest display refresh rate that matches the frame cap evenly and is at least twice the cap (60 Hz for 30 FPS), where Android supports it, so a late frame does not drop the game to half its frame rate. Can reduce display power use. Off prefers the highest matching rate. The phone may decline a request.";
             case "ui_reduce_motion":return "Disables menu entrance, press and artwork movement. Android system animation settings are respected too.";
             case "ui_sustained":return "Asks Android for steadier sustained performance where supported. Disabled on phones that report no support. Applies when a new game process starts.";
-            case "gta4_safe_mode":return "Turns off registered optional speed shortcuts for troubleshooting after restart. This can lower performance.";
+            case "gta4_safe_mode":return "Troubleshooting only: after restart, turns off the optional speed shortcuts, Android performance hints and Thermal Guard. Settings saved meanwhile keep your own values. Lowers performance; turn it off for normal play.";
             case "gta4_phone_gyro_mode":return "Use the phone gyroscope for camera movement. Aim only activates while aiming; Gameplay stays active during play. Stops in menus, loading screens and the background. Requires a phone gyroscope.";
             case "gta4_phone_gyro_sensitivity":return "Higher values turn the camera farther for the same phone rotation. Start low for small aiming adjustments.";
             case "gta4_phone_gyro_smoothing":return "Filters small sensor vibrations. Higher values smooth movement but add response delay. Zero responds directly.";
@@ -281,7 +281,7 @@ final class MobileSettingsUi {
             case "gta4_touch_aim_hold_lock":return "Quick taps aim only while pressed. Hold Aim to keep aiming after release, then tap again to unlock. Leaving gameplay clears the lock.";
             case "gta4_touch_aim_hold_seconds":return "How long to hold the mobile Aim button before it locks. Increase this if ordinary presses lock aim accidentally.";
             case "android_perf_hint":return "Lets Android schedule work against the selected frame target. Device support varies. This is a hint, not a guarantee of faster clocks.";
-            case "android_thermal_guard":return "When sustained thermal pressure is detected, temporarily reduces draw distance and backs off GPU Turbo. Restores after the phone stays cool. Can trade detail for steadier sustained play.";
+            case "android_thermal_guard":return "When the phone heats up or limits the GPU clock, temporarily reduces draw distance and backs off GPU Turbo. Restores after the phone stays cool. Can trade detail for steadier sustained play.";
             case "android_gpu_turbo":return "Requests more GPU performance where the device permits it. Can increase heat and power use; Thermal Guard can back it off under pressure.";
             case "audio_adaptive_buffer":return "After audio runs out, rebuilds about 11 ms of audio before resuming. Can reduce repeated crackling during brief stalls with a small delay. It cannot recover audio the game never produced.";
             case "audio_mute":return "Mutes the game's audio output.";

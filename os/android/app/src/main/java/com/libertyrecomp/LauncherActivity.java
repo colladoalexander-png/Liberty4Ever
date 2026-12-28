@@ -236,6 +236,7 @@ public class LauncherActivity extends Activity {
     // ----------------------------------------------------------------- layout
 
     private TextView mStatus;
+    private TextView mCompatNotice;
     private TextView mLastLaunch;
 
     private View mDriverPanel,mFilesPanel;
@@ -264,6 +265,10 @@ public class LauncherActivity extends Activity {
         block.addView(ModernUi.text(this,"LIBERTY CITY IS WAITING",12,ModernUi.ACCENT));
         TextView brand=ModernUi.text(this,"XHYN IV",38,ModernUi.TEXT);brand.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));block.addView(brand,matchWrap(dp(8)));
         mLaunchSummary=ModernUi.text(this,launchSummary(),12,ModernUi.MUTED);block.addView(mLaunchSummary,matchWrap(dp(7)));
+        // Compatibility mode silently turned off the speed shortcuts, Android performance
+        // hints and Thermal Guard for every test from December 22 to 28. Say so here.
+        mCompatNotice=ModernUi.text(this,"Compatibility mode is on: speed shortcuts, performance hints and Thermal Guard are off. Tap to open Settings.",12,0xffffb7a3);
+        mCompatNotice.setVisibility(View.GONE);mCompatNotice.setOnClickListener(v->showSettings());block.addView(mCompatNotice,matchWrap(dp(7)));
         mStatus=ModernUi.text(this,"Checking game files…",12,ModernUi.MUTED);LinearLayout.LayoutParams statusGap=matchWrap(dp(5));statusGap.bottomMargin=dp(22);block.addView(mStatus,statusGap);
         mPlay=ModernUi.icon(this,"Play","play",true);mPlay.setTextSize(19);mPlay.setOnClickListener(v->play(false));LinearLayout playRow=new LinearLayout(this);playRow.addView(mPlay,new LinearLayout.LayoutParams(0,dp(50),1));Button overflow=ModernUi.button(this,"⋯",false);overflow.setTextSize(24);overflow.setContentDescription("More actions");LinearLayout.LayoutParams overflowSize=new LinearLayout.LayoutParams(dp(48),dp(50));overflowSize.leftMargin=dp(8);playRow.addView(overflow,overflowSize);overflow.setOnClickListener(v->showLogs());block.addView(playRow);
         LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.VERTICAL);
@@ -443,8 +448,15 @@ public class LauncherActivity extends Activity {
 
     // ------------------------------------------------------------- game state
 
+    private boolean compatibilityModeOn(){
+        try{java.util.Map<String,String> settings=PerformanceLaunchOptions.nextSettings(mDataRoot);
+            return Boolean.parseBoolean(settings.getOrDefault("gta4_safe_mode",Boolean.toString(perfTestPreferences().getBoolean(PERF_SAFE_MODE,false))));}
+        catch(IOException e){return false;}
+    }
+
     private void refreshStatus() {
         if(mLaunchSummary!=null)mLaunchSummary.setText(launchSummary());
+        if(mCompatNotice!=null)mCompatNotice.setVisibility(compatibilityModeOn()?View.VISIBLE:View.GONE);
         File game = new File(Installer.installRoot(mDataRoot), "game");
         String[] installed = game.list();
         // The installer's own check once it is loaded; before that, a quick look.
