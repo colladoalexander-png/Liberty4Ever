@@ -3941,10 +3941,14 @@ X_STATUS Gta4NativeGraphicsSystem::SetupGuestGpu(runtime::FunctionDispatcher* fu
     return X_STATUS_INVALID_PARAMETER;
   }
 
-  memory_ = function_dispatcher->memory();
-  if (!memory_) {
-    return X_STATUS_UNSUCCESSFUL;
+  return SetupGuestGpu016();
+}
+
+X_STATUS Gta4NativeGraphicsSystem::SetupGuestGpu016() {
+  if (memory_) {
+    return X_STATUS_SUCCESS;
   }
+  memory_ = &rex09::memory::GuestMemoryView::Get();
 
   if (!provider_) {
     provider_ = ui::vulkan::VulkanProvider::Create(false, false, true, true);

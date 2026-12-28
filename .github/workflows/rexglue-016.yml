@@ -145,9 +145,11 @@ jobs:
           test ! -s "$RUNNER_TEMP/failed.txt"
 
   gta4-native:
-    # Phase 3: the gta4_native renderer compiling on 0.16 (object library only
-    # for now). Every compile error is listed; the job is allowed to fail
-    # while the port is in progress, so the other jobs stay the green gate.
+    # Phase 3: the gta4_native renderer as the 0.16 graphics driver module
+    # rexgpu-xenos-gta4-native (renderer, shader tables, driver), linked with
+    # --no-undefined. Every compile and link error is listed; the job is
+    # allowed to fail while the port is in progress, so the other jobs stay
+    # the green gate.
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     continue-on-error: true
@@ -177,20 +179,44 @@ jobs:
           "$SDKM" --sdk_root="$SDK" 'platforms;android-29' 'platforms;android-34' 'build-tools;35.0.0' "ndk;${NDK_VERSION}"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$SDK/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
-      - name: Install CMake and Ninja
-        run: python3 -m pip install --break-system-packages 'cmake==3.31.6' 'ninja==1.13.0'
+      - name: Install CMake, Ninja and shader tools
+        env:
+          DXC_URL: https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.9.2609/linux_dxc_2026_09_28.x86_x64.tar.gz
+          GLSLANG_URL: https://github.com/KhronosGroup/glslang/releases/download/16.6.0/glslang-16.6.0-linux-x86_64-release.tar.gz
+        run: |
+          python3 -m pip install --break-system-packages 'cmake==3.31.6' 'ninja==1.13.0'
+          mkdir -p "$RUNNER_TEMP/dxc" "$RUNNER_TEMP/glslang"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/dxc.tar.gz" "$DXC_URL"
+          tar --no-same-owner -xzf "$RUNNER_TEMP/dxc.tar.gz" -C "$RUNNER_TEMP/dxc"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/glslang.tar.gz" "$GLSLANG_URL"
+          tar --no-same-owner -xzf "$RUNNER_TEMP/glslang.tar.gz" -C "$RUNNER_TEMP/glslang"
+          echo "DXC_BIN=$RUNNER_TEMP/dxc/bin/dxc" >> "$GITHUB_ENV"
+          echo "DXC_LIB=$RUNNER_TEMP/dxc/lib" >> "$GITHUB_ENV"
+          echo "GLSLANG_VALIDATOR=$RUNNER_TEMP/glslang/bin/glslang" >> "$GITHUB_ENV"
       - name: Configure with the renderer
         working-directory: ${{ env.SDK_DIR }}
-        run: cmake --preset android-arm64 -DANDROID_PLATFORM=android-29 -DREXGLUE_BUILD_TESTS=OFF -DREXGLUE_SKIP_HOST_TOOL=ON -DREXGLUE_GTA4_NATIVE=ON
+        run: >-
+          cmake --preset android-arm64 -DANDROID_PLATFORM=android-29 -DREXGLUE_BUILD_TESTS=OFF
+          -DREXGLUE_SKIP_HOST_TOOL=ON -DREXGLUE_GTA4_NATIVE=ON
+          -DGTA4_NATIVE_DXC_EXECUTABLE="$DXC_BIN" -DGTA4_NATIVE_DXC_LIBRARY_PATH="$DXC_LIB"
+          -DGTA4_NATIVE_GLSLANG_VALIDATOR="$GLSLANG_VALIDATOR"
+          -DGTA4_NATIVE_SPIRV_VAL="$ANDROID_NDK_HOME/shader-tools/linux-x86_64/spirv-val"
       - name: Compile the renderer
         working-directory: ${{ env.SDK_DIR }}
         run: |
           set +e
-          cmake --build out/build/android-arm64 --config Release --target rexgpu-gta4-native-objects --parallel 4 -- -k 0 > "$RUNNER_TEMP/gta4.log" 2>&1
+          cmake --build out/build/android-arm64 --config Release --target rexgpu-xenos-gta4-native --parallel 4 -- -k 0 > "$RUNNER_TEMP/gta4.log" 2>&1
           status=$?
           echo "exit $status"
           echo "===== errors by file"
           grep -E "error:" "$RUNNER_TEMP/gta4.log" | sed -E 's#^.*/src/gpu/gta4_native/##' | sort | uniq | head -300
           echo "===== error kinds"
           grep -oE "error: .*" "$RUNNER_TEMP/gta4.log" | sed -E "s/'[^']*'/'X'/g" | sort | uniq -c | sort -rn | head -60
+          echo "===== undefined symbols at link"
+          grep -E "undefined (symbol|reference)" "$RUNNER_TEMP/gta4.log" | sort | uniq -c | sort -rn | head -150
+          echo "===== failed steps"
+          grep -E "^FAILED:|CMake Error|Traceback|Error:" -A6 "$RUNNER_TEMP/gta4.log" | head -120
+          if [ $status -eq 0 ]; then
+            ls -la out/build/android-arm64/*/librexgpu-xenos-gta4-native.so out/build/android-arm64/**/librexgpu-xenos-gta4-native.so 2>/dev/null || find out/build/android-arm64 -name 'librexgpu-xenos-gta4-native.so' -exec ls -la {} +
+          fi
           exit $status

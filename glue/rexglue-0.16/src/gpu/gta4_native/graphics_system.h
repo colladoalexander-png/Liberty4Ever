@@ -13,6 +13,7 @@
 #include "native_snapshot_resource.h"
 
 #include <rex09/graphics/gta4_native/converted_texture_disk_cache.h>
+#include "guest_memory_view.h"  // Liberty4Ever: ReXGlue 0.16
 #include <fstream>
 #include <rex09/graphics/gta4_native/mobile_frame_stats.h>
 #include <rex09/graphics/gta4_native/mobile_hitch_trace.h>
@@ -137,6 +138,9 @@ class Gta4NativeGraphicsSystem final : public system::IGraphicsSystem {
   X_STATUS SetupPresentation(ui::WindowedAppContext* app_context) override;
   X_STATUS SetupGuestGpu(runtime::FunctionDispatcher* function_dispatcher,
                          system::KernelState* kernel_state) override;
+  // Liberty4Ever: the ReXGlue 0.16 entry point. Guest memory comes from the
+  // bridge (liberty016::SetGuestTranslation), not from a 0.9 dispatcher.
+  X_STATUS SetupGuestGpu016();
   bool has_presentation() const override { return presenter_ != nullptr; }
   ui::GraphicsProvider* provider() const override { return provider_.get(); }
   ui::Presenter* presenter() const override { return presenter_.get(); }
@@ -1995,7 +1999,8 @@ class Gta4NativeGraphicsSystem final : public system::IGraphicsSystem {
   void DestroyNativeRendererObjects();
   void DestroyVulkanWorkerObjects();
 
-  rex09::memory::Memory* memory_ = nullptr;
+  // Liberty4Ever: on ReXGlue 0.16 guest memory is reached through the bridge.
+  const rex09::memory::GuestMemoryView* memory_ = nullptr;
   ui::WindowedAppContext* app_context_ = nullptr;
   std::unique_ptr<ui::GraphicsProvider> provider_;
   std::unique_ptr<ui::Presenter> presenter_;

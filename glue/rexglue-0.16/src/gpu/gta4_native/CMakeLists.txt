@@ -3,7 +3,8 @@
 #
 # The renderer and its copy of the port's 0.9 headers (compat09/rex09, renamed
 # from rex:: to rex09:: so they cannot collide with 0.16) compile here first as
-# an object library; the 0.16 driver module and the adapters come next.
+# an object library; driver016.cpp turns them into the 0.16 graphics driver
+# module rexgpu-xenos-gta4-native (driver "gta4-native" of the Xenos family).
 
 set(GTA4_NATIVE_09_THIRDPARTY "${REXGLUE_ROOT}/../rexglue-sdk-main/thirdparty")
 
@@ -40,7 +41,9 @@ file(GLOB_RECURSE GTA4_NATIVE_COMPAT09_SOURCES CONFIGURE_DEPENDS
 target_sources(rexgpu-gta4-native-objects PRIVATE ${GTA4_NATIVE_COMPAT09_SOURCES})
 
 target_compile_features(rexgpu-gta4-native-objects PRIVATE cxx_std_23)
-set_target_properties(rexgpu-gta4-native-objects PROPERTIES POSITION_INDEPENDENT_CODE ON)
+set_target_properties(rexgpu-gta4-native-objects PROPERTIES POSITION_INDEPENDENT_CODE ON
+                                                            CXX_VISIBILITY_PRESET hidden
+                                                            VISIBILITY_INLINES_HIDDEN ON)
 
 # compat09 first: these sources include only rex09/ headers.
 target_include_directories(
@@ -84,3 +87,117 @@ target_compile_options(rexgpu-gta4-native-objects PRIVATE -w)
 # bridge016.cpp is the only 0.16-side source: it needs the 0.16 headers.
 target_include_directories(rexgpu-gta4-native-objects PRIVATE "${REXGLUE_ROOT}/include"
                                                               "${PROJECT_BINARY_DIR}/include")
+
+# ---------------------------------------------------------------------------
+# The game's shader tables: the recompiled shader cache (checked in) and the
+# hash-specific shader overrides, compiled at build time from HLSL with DXC
+# (as on 0.9, src/graphics/CMakeLists.txt of the port's SDK).
+# ---------------------------------------------------------------------------
+set(GTA4_NATIVE_SHADER_CACHE_ROOT "${REXGLUE_ROOT}/../../LibertyRecompLib")
+set(GTA4_NATIVE_SHADER_OVERRIDE_ROOT "${GTA4_NATIVE_SHADER_CACHE_ROOT}/shader_overrides")
+set(GTA4_NATIVE_SHADER_OVERRIDE_MANIFEST "${GTA4_NATIVE_SHADER_OVERRIDE_ROOT}/manifest.json")
+set(GTA4_NATIVE_SHADER_OVERRIDE_COMPILER
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/gta4_shader_override_compiler.py")
+set(GTA4_NATIVE_SHADER_COMMON "${GTA4_NATIVE_SHADER_OVERRIDE_ROOT}/xenos_shader_common.h")
+set(GTA4_NATIVE_SHADER_OVERRIDE_CPP
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/gta4_native/shader_override_cache.cpp")
+set(GTA4_NATIVE_SHADER_OVERRIDE_DEPFILE
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/gta4_native/shader_override_cache.d")
+if (NOT EXISTS "${GTA4_NATIVE_SHADER_CACHE_ROOT}/shader/shader_cache.cpp")
+  message(FATAL_ERROR "GTA IV native shader cache source was not found")
+endif ()
+if (NOT EXISTS "${GTA4_NATIVE_SHADER_OVERRIDE_MANIFEST}")
+  message(FATAL_ERROR "GTA IV native shader override manifest was not found")
+endif ()
+
+find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+set(GTA4_NATIVE_DXC_EXECUTABLE "" CACHE FILEPATH "Host DXC executable for native shader overrides")
+set(GTA4_NATIVE_DXC_LIBRARY_PATH "" CACHE PATH "Directory of the DXC shared library")
+set(GTA4_NATIVE_GLSLANG_VALIDATOR "" CACHE FILEPATH "Host glslang validator")
+set(GTA4_NATIVE_SPIRV_VAL "" CACHE FILEPATH "Host spirv-val")
+
+set(GTA4_NATIVE_SHADER_OVERRIDE_COMMAND
+    "${Python3_EXECUTABLE}" "${GTA4_NATIVE_SHADER_OVERRIDE_COMPILER}"
+    --manifest "${GTA4_NATIVE_SHADER_OVERRIDE_MANIFEST}"
+    --source-root "${GTA4_NATIVE_SHADER_OVERRIDE_ROOT}"
+    --output "${GTA4_NATIVE_SHADER_OVERRIDE_CPP}"
+    --depfile "${GTA4_NATIVE_SHADER_OVERRIDE_DEPFILE}")
+if (GTA4_NATIVE_DXC_EXECUTABLE)
+  list(APPEND GTA4_NATIVE_SHADER_OVERRIDE_COMMAND --dxc "${GTA4_NATIVE_DXC_EXECUTABLE}")
+  if (GTA4_NATIVE_DXC_LIBRARY_PATH)
+    list(APPEND GTA4_NATIVE_SHADER_OVERRIDE_COMMAND
+         --dxc-library-path "${GTA4_NATIVE_DXC_LIBRARY_PATH}")
+  endif ()
+endif ()
+if (GTA4_NATIVE_GLSLANG_VALIDATOR)
+  list(APPEND GTA4_NATIVE_SHADER_OVERRIDE_COMMAND
+       --glslang-validator "${GTA4_NATIVE_GLSLANG_VALIDATOR}")
+endif ()
+if (GTA4_NATIVE_SPIRV_VAL)
+  list(APPEND GTA4_NATIVE_SHADER_OVERRIDE_COMMAND --spirv-val "${GTA4_NATIVE_SPIRV_VAL}")
+endif ()
+
+add_custom_command(
+  OUTPUT "${GTA4_NATIVE_SHADER_OVERRIDE_CPP}"
+  COMMAND ${GTA4_NATIVE_SHADER_OVERRIDE_COMMAND}
+  DEPENDS "${GTA4_NATIVE_SHADER_OVERRIDE_MANIFEST}" "${GTA4_NATIVE_SHADER_OVERRIDE_COMPILER}"
+          "${GTA4_NATIVE_SHADER_OVERRIDE_ROOT}/shader_override_cache.h"
+          "${GTA4_NATIVE_SHADER_COMMON}"
+  DEPFILE "${GTA4_NATIVE_SHADER_OVERRIDE_DEPFILE}"
+  COMMENT "Compiling GTA IV hash-specific shader overrides"
+  VERBATIM
+)
+
+# ---------------------------------------------------------------------------
+# The driver module.
+# ---------------------------------------------------------------------------
+set(GTA4_NATIVE_ZSTD_LIB "${REXGLUE_ROOT}/thirdparty/zstd/lib")
+add_library(
+  rexgpu-xenos-gta4-native SHARED
+  driver016.cpp
+  $<TARGET_OBJECTS:rexgpu-gta4-native-objects>
+  "${GTA4_NATIVE_SHADER_CACHE_ROOT}/shader/shader_cache.cpp"
+  "${GTA4_NATIVE_SHADER_OVERRIDE_CPP}"
+  # zstd: the encoder objects carry the common files; the decoder files are added here.
+  $<TARGET_OBJECTS:zstd-compress>
+  "${GTA4_NATIVE_ZSTD_LIB}/decompress/huf_decompress.c"
+  "${GTA4_NATIVE_ZSTD_LIB}/decompress/zstd_ddict.c"
+  "${GTA4_NATIVE_ZSTD_LIB}/decompress/zstd_decompress.c"
+  "${GTA4_NATIVE_ZSTD_LIB}/decompress/zstd_decompress_block.c"
+  $<TARGET_OBJECTS:smolv>
+)
+add_library(rex::gpu-xenos-gta4-native ALIAS rexgpu-xenos-gta4-native)
+rexglue_link_host_allocator(rexgpu-xenos-gta4-native)
+set_target_properties(
+  rexgpu-xenos-gta4-native
+  PROPERTIES EXPORT_NAME gpu-xenos-gta4-native
+             CXX_VISIBILITY_PRESET hidden
+             C_VISIBILITY_PRESET hidden
+             VISIBILITY_INLINES_HIDDEN ON
+)
+target_compile_features(rexgpu-xenos-gta4-native PRIVATE cxx_std_23)
+target_include_directories(
+  rexgpu-xenos-gta4-native
+  PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/compat09" "${REXGLUE_ROOT}/include"
+          "${PROJECT_BINARY_DIR}/include" "${GTA4_NATIVE_SHADER_CACHE_ROOT}"
+          "${GTA4_NATIVE_ZSTD_LIB}" "${GTA4_NATIVE_ZSTD_LIB}/common"
+)
+target_compile_definitions(
+  rexgpu-xenos-gta4-native PRIVATE ZSTD_DISABLE_ASM ZSTD_LEGACY_SUPPORT=0 ZSTD_TRACE=0
+                                   ZSTDLIB_VISIBILITY= ZSTDERRORLIB_VISIBILITY=
+)
+set_source_files_properties(
+  "${GTA4_NATIVE_SHADER_CACHE_ROOT}/shader/shader_cache.cpp" "${GTA4_NATIVE_SHADER_OVERRIDE_CPP}"
+  "${GTA4_NATIVE_ZSTD_LIB}/decompress/huf_decompress.c"
+  "${GTA4_NATIVE_ZSTD_LIB}/decompress/zstd_ddict.c"
+  "${GTA4_NATIVE_ZSTD_LIB}/decompress/zstd_decompress.c"
+  "${GTA4_NATIVE_ZSTD_LIB}/decompress/zstd_decompress_block.c"
+  PROPERTIES COMPILE_OPTIONS "-w"
+)
+target_link_libraries(rexgpu-xenos-gta4-native PRIVATE rexbase rexgpu xxHash::xxhash)
+if (ANDROID)
+  target_link_libraries(rexgpu-xenos-gta4-native PRIVATE android log dl)
+endif ()
+if (UNIX AND NOT APPLE)
+  target_link_options(rexgpu-xenos-gta4-native PRIVATE -Wl,--no-undefined)
+endif ()
