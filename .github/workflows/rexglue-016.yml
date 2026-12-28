@@ -89,7 +89,8 @@ jobs:
 
       - name: Show first errors
         if: failure()
-        run: grep -n -m 60 -E "error[: ]|FAILED" "$RUNNER_TEMP"/*.log || true
+        run: |
+          grep -n -m 60 -E "error[: ]|FAILED" "$RUNNER_TEMP"/*.log || true
 
       - name: Keep logs
         if: always()
