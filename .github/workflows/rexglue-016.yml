@@ -223,7 +223,7 @@ jobs:
             so=$(find out -name 'librexgpu-xenos-gta4-native.so' | head -n 1)
             ls -la "$so"
             READELF="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-            "$READELF" --dyn-syms --wide "$so" | grep -E "liberty_gta4_native|rex_module|REX" | head -20
+            "$READELF" --dyn-syms --wide "$so" | grep -E "liberty_gta4_native|ReX" | head -20
             echo "needed:"; "$READELF" -d "$so" | grep NEEDED
           fi
           exit $status
