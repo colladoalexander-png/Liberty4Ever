@@ -20516,14 +20516,33 @@ bool Gta4NativeGraphicsSystem::PrepareFrameTextures(VkCommandBuffer command_buff
       }
       if (NativeBindingFailed(realization)) {
         command.failed_texture_mask |= stage_bit;
-        REXLOG_ERROR(
-            "gta4-native-cause: point=required-binding-failed frame={} cmd={} stage={} "
-            "status={} handle={:08X} generation={} requested-mask={:08X} "
-            "image-mask={:08X} sampler-mask={:08X}",
-            submitted_frame, command_index, stage, NativeBindingRealizationName(realization),
-            command.pipeline_state ? command.pipeline_state->textures[stage] : 0,
-            command.textures[stage] ? command.textures[stage]->generation : 0,
-            command.used_texture_mask, command.realized_image_mask, command.realized_sampler_mask);
+        // A texture that stays unavailable fails on every draw of every frame: one
+        // December 28 session logged 15,000 of these lines in two minutes and the
+        // log rotation dropped the middle of the session. Log the first few per
+        // texture generation and stage, then a running total now and then.
+        static thread_local std::unordered_map<uint64_t, uint32_t> failed_binding_counts;
+        static thread_local uint64_t failed_binding_total = 0;
+        const uint64_t failed_generation =
+            command.textures[stage] ? command.textures[stage]->generation : 0;
+        const uint32_t seen = ++failed_binding_counts[(failed_generation << 4) | stage];
+        ++failed_binding_total;
+        if (failed_binding_counts.size() > 4096) failed_binding_counts.clear();
+        if (seen <= 3) {
+          REXLOG_ERROR(
+              "gta4-native-cause: point=required-binding-failed frame={} cmd={} stage={} "
+              "status={} handle={:08X} generation={} requested-mask={:08X} "
+              "image-mask={:08X} sampler-mask={:08X}{}",
+              submitted_frame, command_index, stage, NativeBindingRealizationName(realization),
+              command.pipeline_state ? command.pipeline_state->textures[stage] : 0,
+              failed_generation, command.used_texture_mask, command.realized_image_mask,
+              command.realized_sampler_mask,
+              seen == 3 ? " (further failures of this texture are counted, not logged)" : "");
+        } else if (failed_binding_total % 2000 == 0) {
+          REXLOG_WARN("gta4-native-cause: required-binding-failed total={} (latest frame={} "
+                      "generation={} stage={} status={})",
+                      failed_binding_total, submitted_frame, failed_generation, stage,
+                      NativeBindingRealizationName(realization));
+        }
         continue;
       }
       if (native_descriptor_backend_ == NativeDescriptorBackend::kIndexed && !native_descriptor_paging_) {
