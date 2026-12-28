@@ -48,6 +48,7 @@ option(REXGLUE_BUILD_TESTS "Build unit tests" ${PROJECT_IS_TOP_LEVEL})
 option(REXGLUE_BUILD_PPC_TESTS "Build PPC instruction tests" OFF)
 # Liberty4Ever: an Android build that never runs codegen skips the tool built
 # for the build machine (see src/rexglue/CMakeLists.txt).
+option(REXGLUE_GTA4_NATIVE "Liberty4Ever: build the gta4_native renderer (being ported)" OFF)
 option(REXGLUE_SKIP_HOST_TOOL "Android: do not build the rexglue tool for the build machine" OFF)
 option(REXGLUE_ENABLE_SANITIZERS "Enable UndefinedBehaviorSanitizer" OFF)
 option(REXGLUE_ENABLE_TSAN "Enable ThreadSanitizer" OFF)
@@ -326,6 +327,10 @@ add_subdirectory(src/ppc)
 add_subdirectory(src/filesystem)
 add_subdirectory(src/gpu)
 add_subdirectory(src/gpu/xenos)
+# Liberty4Ever: the gta4_native renderer, being ported (docs/REXGLUE_UPGRADE.md).
+if (REXGLUE_GTA4_NATIVE)
+  add_subdirectory(src/gpu/gta4_native)
+endif ()
 add_subdirectory(src/apu)
 add_subdirectory(src/hid)
 add_subdirectory(src/ui)
