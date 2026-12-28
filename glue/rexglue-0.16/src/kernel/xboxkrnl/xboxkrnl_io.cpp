@@ -157,6 +157,29 @@ static bool QueueCompletionAPC(u32 apc_routine, u32 apc_context, u32 io_status_b
   return true;
 }
 
+// Liberty4Ever: a missing file on a cache partition (cache:, cache0:, cache1:).
+static bool IsOptionalCacheProbe(std::string_view path, X_STATUS result) {
+  if (result != X_STATUS_NO_SUCH_FILE && result != X_STATUS_OBJECT_NAME_NOT_FOUND) {
+    return false;
+  }
+  const auto starts = [path](std::string_view prefix) {
+    if (path.size() < prefix.size()) {
+      return false;
+    }
+    for (size_t i = 0; i < prefix.size(); ++i) {
+      char c = path[i];
+      if (c >= 'A' && c <= 'Z') {
+        c = static_cast<char>(c + 32);
+      }
+      if (c != prefix[i]) {
+        return false;
+      }
+    }
+    return true;
+  };
+  return starts("cache:") || starts("cache0:") || starts("cache1:");
+}
+
 u32 NtCreateFile_entry(MappedU32 handle_out, u32 desired_access,
                        GuestPtrT<X_OBJECT_ATTRIBUTES> object_attrs,
                        GuestPtrT<X_IO_STATUS_BLOCK> io_status_block,
@@ -243,10 +266,16 @@ u32 NtCreateFile_entry(MappedU32 handle_out, u32 desired_access,
 
   *handle_out = handle;
   if (XFAILED(result)) {
-    REXKRNL_WARN(
-        "NtCreateFile failed "
-        "path='{}' -> {:#x}",
-        target_path, result);
+    if (IsOptionalCacheProbe(target_path, result)) {
+      // Liberty4Ever: titles probe their cache partitions on every boot; a
+      // missing cache file there is expected, not worth a warning per probe.
+      REXKRNL_DEBUG("NtCreateFile: optional cache probe '{}' -> {:#x}", target_path, result);
+    } else {
+      REXKRNL_WARN(
+          "NtCreateFile failed "
+          "path='{}' -> {:#x}",
+          target_path, result);
+    }
   } else {
     REXKRNL_TRACE(
         "NtCreateFile -> "

@@ -15,6 +15,7 @@
 #include <vector>
 
 #include <rex/apu/audio_driver.h>
+#include <rex/apu/audio_system.h>
 #include <rex/driver_context.h>
 #include <rex/driver_registration.h>
 #include <rex/driver_module.h>
@@ -50,6 +51,7 @@ class SDL3AudioProvider final : public Module, public IDriverModule {
  public:
   REX_MODULE_NAME("rexapu-sdl3")
   REX_SERVES(::rex::IDriverModule)
+  REX_NEEDS(::rex::apu::IAudioSystem)  // Liberty4Ever: apu.android_low_latency
 
   [[nodiscard]] Result<void> Connect(IInterfaceFactory& factory) override;
   std::span<const DriverRegistration> GetDrivers() const override;

@@ -12,6 +12,7 @@
 #include "hid/sdl3/sdl3_input_driver.h"
 
 #include <algorithm>
+#include <limits>
 #include <array>
 #include <atomic>
 #include <cctype>
@@ -40,6 +41,14 @@ namespace rex::hid::sdl3 {
 namespace {
 
 constexpr u32 kRumbleDurationMs = 0xFFFF;
+
+// Liberty4Ever: SDL's Y grows downward, the pad's upward. A complement (~v)
+// moves a centered stick to -1; negate instead and saturate the one value
+// that has no positive counterpart (from the port's 0.9 SDL driver).
+constexpr i16 ToPadThumbY(i16 axis) {
+  return axis == std::numeric_limits<i16>::min() ? std::numeric_limits<i16>::max()
+                                                 : static_cast<i16>(-axis);
+}
 constexpr size_t kMaxEventsBeforeFlush = 64;
 
 constexpr u8 kSubtypeGamepad = 0x01;
@@ -320,13 +329,13 @@ void SDL3InputDriver::State::OnAxisLocked(const SDL_Event& event) {
       pad.thumb_lx = event.gaxis.value;
       break;
     case SDL_GAMEPAD_AXIS_LEFTY:
-      pad.thumb_ly = static_cast<i16>(~event.gaxis.value);
+      pad.thumb_ly = ToPadThumbY(event.gaxis.value);
       break;
     case SDL_GAMEPAD_AXIS_RIGHTX:
       pad.thumb_rx = event.gaxis.value;
       break;
     case SDL_GAMEPAD_AXIS_RIGHTY:
-      pad.thumb_ry = static_cast<i16>(~event.gaxis.value);
+      pad.thumb_ry = ToPadThumbY(event.gaxis.value);
       break;
     case SDL_GAMEPAD_AXIS_LEFT_TRIGGER:
       pad.left_trigger = static_cast<u8>(event.gaxis.value >> 7);

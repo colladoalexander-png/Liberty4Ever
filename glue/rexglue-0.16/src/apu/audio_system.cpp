@@ -11,9 +11,16 @@
 
 #include <rex/apu/audio_driver.h>
 #include <rex/logging/log_category.h>
+#include <rex/platform.h>
 #include <rex/utility.h>
 
 #include "apu/mix.h"
+#include "apu/rebuffer_policy.h"
+
+#if REX_PLATFORM_ANDROID
+#include <sys/resource.h>
+#include <unistd.h>
+#endif
 
 namespace rex::apu {
 
@@ -35,6 +42,7 @@ struct Slot {
   bool open = false;
   u32 generation = 0;
   std::deque<QueuedFrame> queue;
+  rex::apu::AudioRebufferPolicy rebuffer;  // Liberty4Ever
   MoveOnlyFunction<void()> on_frame_played;
 };
 
@@ -103,6 +111,7 @@ Result<rex::apu::AudioStreamID> AudioSystem::OpenStream(MoveOnlyFunction<void()>
     slot.open = true;
     slot.generation = state_->next_generation++;
     slot.queue.clear();
+    slot.rebuffer.Reset();
     slot.on_frame_played = std::move(on_frame_played);
     return rex::apu::AudioStreamID(i + 1);
   }
@@ -182,6 +191,7 @@ Result<void> AudioSystem::Start(rex::apu::IAudioDriver* device) {
     std::array<bool, kMaxStreams> have{};
     std::array<QueuedFrame, kMaxStreams> taken;
     std::array<u32, kMaxStreams> generations{};
+    const bool adaptive = settings_.adaptive_buffer.Get();
     {
       std::lock_guard lock(s.mutex);
       const auto now = Clock::now();
@@ -191,8 +201,13 @@ Result<void> AudioSystem::Start(rex::apu::IAudioDriver* device) {
           continue;
         }
         generations[i] = slot.generation;
-        if (slot.queue.empty()) {
-          s.underruns.fetch_add(1);
+        // Liberty4Ever: after a dropout the stream refills a few frames first.
+        const rex::apu::AudioQueueDecision decision =
+            slot.rebuffer.Next(slot.queue.size(), adaptive);
+        if (decision != rex::apu::AudioQueueDecision::kPlay) {
+          if (decision == rex::apu::AudioQueueDecision::kEmpty) {
+            s.underruns.fetch_add(1);
+          }
           s.pad = true;
           continue;
         }
@@ -291,6 +306,14 @@ Result<void> AudioSystem::Start(rex::apu::IAudioDriver* device) {
   }
   s.thread = std::thread([this, make_fill, wanted_channels] {
     State& s = *state_;
+#if REX_PLATFORM_ANDROID
+    // Liberty4Ever: render threads saturate the big cores, and an
+    // equal-priority audio thread underruns (crackling). -16 is Android's
+    // ANDROID_PRIORITY_AUDIO, which apps may request.
+    if (setpriority(PRIO_PROCESS, static_cast<id_t>(gettid()), -16) != 0) {
+      REXAPU_WARN("the audio mix thread kept its priority");
+    }
+#endif
     auto next = Clock::now() + kPeriod;
     for (;;) {
       const bool pulled = s.driver && s.device_open;

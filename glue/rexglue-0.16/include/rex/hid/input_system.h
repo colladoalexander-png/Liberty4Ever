@@ -41,6 +41,16 @@ class REX_HID_API InputSettings final : public SettingOwner {
               "Pads deliver input while the window does not have focus");
   REX_SETTING(f64, left_stick_deadzone, 0.0, "Left stick deadzone", Range{0.0, 0.99});
   REX_SETTING(f64, right_stick_deadzone, 0.0, "Right stick deadzone", Range{0.0, 0.99});
+  // Liberty4Ever: the port's controller tuning (its launcher shows these).
+  REX_SETTING(f64, left_stick_sensitivity, 1.0, "Left stick sensitivity", Range{0.25, 2.0});
+  REX_SETTING(f64, right_stick_sensitivity, 1.0, "Right stick sensitivity", Range{0.25, 2.0});
+  REX_SETTING(f64, stick_response_curve, 1.0, "Stick response exponent", Range{0.5, 2.0});
+  REX_SETTING(f64, trigger_threshold, 0.0, "Trigger deadzone", Range{0.0, 0.4});
+  REX_SETTING(bool, invert_left_x, false, "Invert the left stick horizontally");
+  REX_SETTING(bool, invert_left_y, false, "Invert the left stick vertically");
+  REX_SETTING(bool, invert_right_x, false, "Invert the right stick horizontally");
+  REX_SETTING(bool, invert_right_y, false, "Invert the right stick vertically");
+  REX_SETTING(f64, rumble_strength, 1.0, "Controller vibration strength", Range{0.0, 1.0});
   REX_SETTING(bool, mnk_mode, false, "Keyboard and mouse act as a pad");
   REX_SETTING(bool, mnk_mouse, false, "The mouse moves the right stick");
   REX_SETTING(f64, mnk_sensitivity, 1.0, "Mouse to stick sensitivity", Range{0.01, 100.0});

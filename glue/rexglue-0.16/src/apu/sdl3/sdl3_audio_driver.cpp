@@ -1,12 +1,14 @@
 #include "apu/sdl3/sdl3_audio_driver.h"
 
 #include <algorithm>
+#include <atomic>
 #include <array>
 #include <format>
 
 #include <SDL3/SDL.h>
 
 #include <rex/apu/audio_driver.h>
+#include <rex/apu/audio_system.h>
 #include <rex/logging/log_category.h>
 #include <rex/platform/perf.h>
 #include <rex/driver.h>
@@ -25,6 +27,9 @@ void SDLCALL OnPull(void* userdata, SDL_AudioStream* stream, int additional_amou
   static_cast<SDL3AudioDriver*>(userdata)->Pull(stream, additional_amount);
 }
 
+// Liberty4Ever: apu.android_low_latency, read when the module connects.
+std::atomic<bool> g_android_low_latency{false};
+
 constexpr std::array<DriverRegistration, 1> kDrivers = {
     DriverRegistration{DriverType::kAudio, "sdl3", {}, &CreateDriver}};
 
@@ -39,6 +44,10 @@ Result<void> SDL3AudioDriver::Initialize(IDriverContext& context) {
   Result<void> result = Ok();
   const Result<void> ran = context.RunOnUIThread([&result] {
     SDL_SetHint(SDL_HINT_AUDIO_CATEGORY, "playback");
+#ifdef SDL_HINT_ANDROID_LOW_LATENCY_AUDIO
+    // Liberty4Ever: normal AAudio buffering unless apu.android_low_latency.
+    SDL_SetHint(SDL_HINT_ANDROID_LOW_LATENCY_AUDIO, g_android_low_latency.load() ? "1" : "0");
+#endif
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
       result = Err(ErrorCategory::kPlatform,
                    std::format("SDL_InitSubSystem(SDL_INIT_AUDIO) failed: {}", SDL_GetError()));
@@ -131,8 +140,11 @@ void SDL3AudioDriver::Pull(SDL_AudioStream* stream, int additional_amount) {
   SDL_PutAudioStreamData(stream, scratch_.data(), static_cast<int>(count * sizeof(f32)));
 }
 
-Result<void> SDL3AudioProvider::Connect(IInterfaceFactory&) {
+Result<void> SDL3AudioProvider::Connect(IInterfaceFactory& factory) {
   rex::memory::SetTagName(rex::apu::kAPU, "APU");
+  if (auto* audio = factory.Get<rex::apu::IAudioSystem>()) {
+    g_android_low_latency = audio->GetSettings().android_low_latency.Get();
+  }
   for (const char* name : {"audio_frame_latency_us", "buffer_queue_depth"}) {
     if (auto counter = rex::platform::RegisterCounter(name); !counter) {
       REXAPU_WARN("{}", counter.error().message);

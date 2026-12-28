@@ -441,6 +441,47 @@ struct SDL3UIDriver::State {
     }
   }
 
+  // Liberty4Ever: finger contacts reach the listeners as touch events (the
+  // port's touch controls), in window pixels. Only direct screen contacts:
+  // trackpads also report fingers and keep their mouse behaviour.
+  void HandleFinger(const SDL_Event& event) const {
+    if (event.tfinger.touchID == SDL_MOUSE_TOUCHID ||
+        SDL_GetTouchDeviceType(event.tfinger.touchID) != SDL_TOUCH_DEVICE_DIRECT) {
+      return;
+    }
+    TouchEvent::Action action;
+    switch (event.type) {
+      case SDL_EVENT_FINGER_DOWN:
+        action = TouchEvent::Action::kDown;
+        break;
+      case SDL_EVENT_FINGER_MOTION:
+        action = TouchEvent::Action::kMove;
+        break;
+      case SDL_EVENT_FINGER_UP:
+        action = TouchEvent::Action::kUp;
+        break;
+      case SDL_EVENT_FINGER_CANCELED:
+        action = TouchEvent::Action::kCancel;
+        break;
+      default:
+        return;
+    }
+    int pixel_width = 0;
+    int pixel_height = 0;
+    if (window) {
+      SDL_GetWindowSizeInPixels(window, &pixel_width, &pixel_height);
+    }
+    if (pixel_width <= 0 || pixel_height <= 0) {
+      return;
+    }
+    TouchEvent e(UIEvent::Type::kTouch, static_cast<u64>(event.tfinger.touchID),
+                 static_cast<u32>(event.tfinger.fingerID), action,
+                 event.tfinger.x * static_cast<f32>(pixel_width),
+                 event.tfinger.y * static_cast<f32>(pixel_height), event.tfinger.pressure,
+                 event.tfinger.timestamp);
+    Deliver(e);
+  }
+
   void Process(const SDL_Event& event) {
     if (event.type == wakeup_event) {
       return;
@@ -485,6 +526,14 @@ struct SDL3UIDriver::State {
           HandleMouse(event);
         }
         break;
+      case SDL_EVENT_FINGER_DOWN:
+      case SDL_EVENT_FINGER_MOTION:
+      case SDL_EVENT_FINGER_UP:
+      case SDL_EVENT_FINGER_CANCELED:
+        if (event.tfinger.windowID == 0 || event.tfinger.windowID == window_id) {
+          HandleFinger(event);
+        }
+        break;
       case SDL_EVENT_DROP_FILE:
         if (event.drop.windowID == window_id) {
           // SDL gives the dropped file's name as UTF-8.
@@ -514,6 +563,10 @@ Result<void> SDL3UIDriver::Initialize(IDriverContext& context) {
   s.main_thread = std::this_thread::get_id();
   REX_TRY_VOID(context.GetSettingsRegistry().Register(*this));
   SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
+  // Liberty4Ever: touch is its own multi-pointer stream (the port's touch
+  // controls); SDL must not turn fingers into mouse clicks or the reverse.
+  SDL_SetHintWithPriority(SDL_HINT_TOUCH_MOUSE_EVENTS, "0", SDL_HINT_OVERRIDE);
+  SDL_SetHintWithPriority(SDL_HINT_MOUSE_TOUCH_EVENTS, "0", SDL_HINT_OVERRIDE);
   std::string driver = video_driver.Get();
 #if REX_PLATFORM_MAC
   if (driver.empty()) {

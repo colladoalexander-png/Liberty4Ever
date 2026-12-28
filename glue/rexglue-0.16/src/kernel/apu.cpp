@@ -17,6 +17,12 @@
 #include <rex/kernel/object/object.h>
 #include <rex/kernel/object/kernel_thread.h>
 #include <rex/platform/sync.h>
+#include <rex/platform.h>
+
+#if REX_PLATFORM_ANDROID
+#include <sys/resource.h>
+#include <unistd.h>
+#endif
 
 #include "kernel/thread_wait.h"
 #include "kernel/xma/decoder.h"
@@ -65,6 +71,14 @@ Result<void> APU::Setup() {
   }
   worker_running_ = true;
   auto thread = std::make_unique<KernelThread>(runtime_, 128 * 1024, 0, [this]() {
+#if REX_PLATFORM_ANDROID
+    // Liberty4Ever: the worker runs the game's audio mixer; at the render
+    // threads' priority it starves and the output underruns. -16 is
+    // ANDROID_PRIORITY_AUDIO.
+    if (setpriority(PRIO_PROCESS, static_cast<id_t>(gettid()), -16) != 0) {
+      REXAPU_WARN("the audio worker kept its priority");
+    }
+#endif
     WorkerMain();
     return 0;
   });

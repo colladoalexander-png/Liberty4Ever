@@ -43,8 +43,12 @@ class Bridge016Sink final : public spdlog::sinks::base_sink<std::mutex> {
                                         ANDROID_LOG_WARN,    ANDROID_LOG_ERROR, ANDROID_LOG_FATAL};
     const int level = std::min(static_cast<int>(msg.level), 5);
     __android_log_print(kPriority[level], "LibertyRecomp", "[%s] %s", category.c_str(), text.c_str());
-#endif
+#else
+    // On Android the 0.16 log also goes to logcat (base/logger.cpp); the line
+    // above already wrote it in the 0.9 format the in-app reports parse, so
+    // forwarding it as well would print every renderer line twice.
     liberty016::Log(static_cast<int>(msg.level), category.c_str(), text.data(), text.size());
+#endif
   }
   void flush_() override {}
 };

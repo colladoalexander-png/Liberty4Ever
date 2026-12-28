@@ -87,6 +87,19 @@ bool IsNeutral(const rex::hid::PadState& state);
  */
 void ApplyDeadzones(rex::hid::PadState& state, f64 left, f64 right);
 
+/** Liberty4Ever: the port's stick and trigger tuning; the defaults change nothing. */
+struct PadTuning {
+  f64 left_sensitivity = 1.0;
+  f64 right_sensitivity = 1.0;
+  f64 response_curve = 1.0;
+  f64 trigger_threshold = 0.0;
+  bool invert_left_x = false;
+  bool invert_left_y = false;
+  bool invert_right_x = false;
+  bool invert_right_y = false;
+};
+void ApplyTuning(rex::hid::PadState& state, const PadTuning& tuning);
+
 /**
  * Returns whether two devices are one physical pad. Two devices are one pad when both have the same
  * XInput slot, or both have a serial and the same vendor, product and serial.

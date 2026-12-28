@@ -20,6 +20,9 @@
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <spdlog/spdlog.h>
 
+#if REX_PLATFORM_ANDROID
+#include <spdlog/sinks/android_sink.h>
+#endif
 #if REX_PLATFORM_WIN32
 #include <spdlog/sinks/msvc_sink.h>
 #endif
@@ -189,6 +192,12 @@ std::shared_ptr<spdlog::sinks::sink> MakeConsole(bool color, const std::string& 
 std::shared_ptr<spdlog::sinks::sink> MakeDebugger([[maybe_unused]] const std::string& pattern) {
 #if REX_PLATFORM_WIN32
   auto sink = std::make_shared<spdlog::sinks::msvc_sink_mt>();
+  sink->set_formatter(MakeFormatter(pattern));
+  return sink;
+#elif REX_PLATFORM_ANDROID
+  // Liberty4Ever: on Android the console goes nowhere; logcat is where the
+  // port's tools and in-app reports read the log, under the same tag as 0.9.
+  auto sink = std::make_shared<spdlog::sinks::android_sink_mt>("LibertyRecomp");
   sink->set_formatter(MakeFormatter(pattern));
   return sink;
 #else

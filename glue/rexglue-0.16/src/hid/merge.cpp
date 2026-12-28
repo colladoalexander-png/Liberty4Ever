@@ -45,6 +45,40 @@ void ApplyRadial(f64 percentage, i16& axis_x, i16& axis_y) {
   }
 }
 
+// Liberty4Ever: from the port's 0.9 SDL driver (sdl_axis_policy.h). Scales the
+// stick vector's length, keeping its direction, then applies the response curve.
+void TuneThumbs(i16& x, i16& y, f64 sensitivity, f64 exponent, bool invert_x, bool invert_y) {
+  if (sensitivity == 1.0 && exponent == 1.0 && !invert_x && !invert_y) {
+    return;
+  }
+  sensitivity = std::isfinite(sensitivity) ? std::clamp(sensitivity, 0.25, 2.0) : 1.0;
+  exponent = std::isfinite(exponent) ? std::clamp(exponent, 0.5, 2.0) : 1.0;
+  const f64 nx = static_cast<f64>(x) / 32768.0;
+  const f64 ny = static_cast<f64>(y) / 32768.0;
+  const f64 length = std::hypot(nx, ny);
+  if (length <= 0.0) {
+    x = 0;
+    y = 0;
+    return;
+  }
+  const f64 magnitude = std::min(1.0, std::pow(std::min(1.0, length), exponent) * sensitivity);
+  const auto convert = [](f64 v) {
+    return static_cast<i16>(std::clamp<long>(std::lround(v * 32768.0), -32768L, 32767L));
+  };
+  x = convert(nx / length * magnitude * (invert_x ? -1.0 : 1.0));
+  y = convert(ny / length * magnitude * (invert_y ? -1.0 : 1.0));
+}
+
+u8 TuneTrigger(u8 value, f64 threshold) {
+  if (!std::isfinite(threshold) || threshold <= 0.0) {
+    return value;
+  }
+  threshold = std::clamp(threshold, 0.0, 0.4);
+  return static_cast<u8>(std::clamp<long>(
+      std::lround((static_cast<f64>(value) / 255.0 - threshold) / (1.0 - threshold) * 255.0), 0L,
+      255L));
+}
+
 }  // namespace
 
 void MergeInto(rex::hid::PadState& dst, const rex::hid::PadState& src) {
@@ -71,6 +105,15 @@ bool IsNeutral(const rex::hid::PadState& state) {
 void ApplyDeadzones(rex::hid::PadState& state, f64 left, f64 right) {
   ApplyRadial(left, state.thumb_lx, state.thumb_ly);
   ApplyRadial(right, state.thumb_rx, state.thumb_ry);
+}
+
+void ApplyTuning(rex::hid::PadState& state, const PadTuning& tuning) {
+  TuneThumbs(state.thumb_lx, state.thumb_ly, tuning.left_sensitivity, tuning.response_curve,
+             tuning.invert_left_x, tuning.invert_left_y);
+  TuneThumbs(state.thumb_rx, state.thumb_ry, tuning.right_sensitivity, tuning.response_curve,
+             tuning.invert_right_x, tuning.invert_right_y);
+  state.left_trigger = TuneTrigger(state.left_trigger, tuning.trigger_threshold);
+  state.right_trigger = TuneTrigger(state.right_trigger, tuning.trigger_threshold);
 }
 
 bool IsSamePad(const rex::hid::PadIdentity& a, const rex::hid::PadIdentity& b) {

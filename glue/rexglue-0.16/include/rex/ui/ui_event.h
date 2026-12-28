@@ -151,6 +151,25 @@ class TouchEvent : public UIEvent {
   TouchEvent(Type type, u32 pointer_id, Action action, f32 x, f32 y)
       : UIEvent(type), pointer_id_(pointer_id), action_(action), x_(x), y_(y) {}
 
+  /**
+   * Liberty4Ever: creates a touch event with the details the port's touch
+   * controls use.
+   *
+   * @param device_id The touch device, so several screens or pads do not mix.
+   * @param pressure Contact pressure from 0 to 1.
+   * @param timestamp_ns When the platform saw the contact, in nanoseconds.
+   */
+  TouchEvent(Type type, u64 device_id, u32 pointer_id, Action action, f32 x, f32 y, f32 pressure,
+             u64 timestamp_ns)
+      : UIEvent(type),
+        pointer_id_(pointer_id),
+        action_(action),
+        x_(x),
+        y_(y),
+        device_id_(device_id),
+        pressure_(pressure),
+        timestamp_ns_(timestamp_ns) {}
+
   /** Reports whether this class carries a type. */
   static constexpr bool Carries(Type type) { return type == Type::kTouch; }
 
@@ -172,12 +191,24 @@ class TouchEvent : public UIEvent {
 
   f32 GetY() const { return y_; }
 
+  /** Liberty4Ever: the touch device, 0 when unknown. */
+  u64 GetDeviceID() const { return device_id_; }
+
+  /** Liberty4Ever: contact pressure from 0 to 1, 1 when unknown. */
+  f32 GetPressure() const { return pressure_; }
+
+  /** Liberty4Ever: the platform's time of the contact in nanoseconds, 0 when unknown. */
+  u64 GetTimestampNs() const { return timestamp_ns_; }
+
  private:
   bool handled_ = false;
   u32 pointer_id_;
   Action action_;
   f32 x_;
   f32 y_;
+  u64 device_id_ = 0;
+  f32 pressure_ = 1.0f;
+  u64 timestamp_ns_ = 0;
 };
 
 /** Receives window and input events on the UI thread. */

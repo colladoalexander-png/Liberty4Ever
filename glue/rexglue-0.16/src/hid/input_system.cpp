@@ -267,6 +267,18 @@ Result<rex::hid::PadState> InputSystem::State::ReadRawLocked(u32 user) {
   }
   detail::ApplyDeadzones(merged, owner.GetSettings().left_stick_deadzone.Get(),
                          owner.GetSettings().right_stick_deadzone.Get());
+  {
+    // Liberty4Ever: the port's controller tuning.
+    const rex::hid::InputSettings& settings = owner.GetSettings();
+    detail::ApplyTuning(merged, detail::PadTuning{settings.left_stick_sensitivity.Get(),
+                                                  settings.right_stick_sensitivity.Get(),
+                                                  settings.stick_response_curve.Get(),
+                                                  settings.trigger_threshold.Get(),
+                                                  settings.invert_left_x.Get(),
+                                                  settings.invert_left_y.Get(),
+                                                  settings.invert_right_x.Get(),
+                                                  settings.invert_right_y.Get()});
+  }
   return merged;
 }
 
@@ -476,6 +488,12 @@ Result<void> InputSystem::SetVibration(u32 user, const rex::hid::PadVibration& m
       rex::hid::PadVibration applied = motors;
       if (!settings_.vibration.Get()) {
         applied = {};
+      }
+      // Liberty4Ever: vibration strength.
+      if (const f64 strength = std::clamp(settings_.rumble_strength.Get(), 0.0, 1.0);
+          strength < 1.0) {
+        applied.left_motor = static_cast<u16>(std::lround(applied.left_motor * strength));
+        applied.right_motor = static_cast<u16>(std::lround(applied.right_motor * strength));
       }
       bool any_pad = false;
       bool any_synthetic = false;

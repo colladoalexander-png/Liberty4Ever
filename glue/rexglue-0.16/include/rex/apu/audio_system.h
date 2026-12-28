@@ -53,7 +53,17 @@ class REX_APU_API AudioSettings final : public SettingOwner {
   REX_SETTING(f64, peak_limit, 0.0,
               "Silence a stream that stays above this peak. When 0, the limit is off",
               Range{0.0, 8.0});
-  REX_SETTING(u32, max_queued_frames, 8, "Frames a stream may queue", Range{4, 64}, kLockedInGame);
+  // Liberty4Ever: 32 on Android (about 170 ms). Tested on phones with the
+  // port: 16 stuttered briefly with the game's frame hitches.
+  REX_SETTING(u32, max_queued_frames, REX_PLATFORM_ANDROID ? 32 : 8, "Frames a stream may queue",
+              Range{4, 64}, kLockedInGame);
+  // Liberty4Ever: after a dropout, wait for a few frames before playing again.
+  REX_SETTING(bool, adaptive_buffer, true, "Rebuild a short audio queue after dropouts");
+  // Liberty4Ever: AAudio low-latency (MMAP) mode buffers only a couple of 2 ms
+  // bursts, so any scheduling hiccup becomes a gap; the normal mode buffers
+  // tens of milliseconds.
+  REX_SETTING(bool, android_low_latency, false, "Android: open AAudio in low-latency mode",
+              kInitOnly);
 };
 
 /**
