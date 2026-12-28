@@ -80,6 +80,8 @@ list(
   src/hooks/gta4_presentation_hooks.cpp
   src/hooks/gta4_presentation_options.cpp
   src/hooks/gta4_frontend_hooks.cpp
+  src/hooks/gta4_startup.cpp
+  src/hooks/gta4_hack_registry.cpp
   src/hooks/pending016.cpp
 )
 if (ANDROID)
@@ -92,6 +94,7 @@ if (ANDROID)
     src/hooks/android/android_power.cpp
     src/hooks/android/android_thread_pinning.cpp
     src/hooks/android/android_frame_wait_hook.cpp
+    src/hooks/android/android_startup.cpp
   )
 endif ()
 if (ANDROID)

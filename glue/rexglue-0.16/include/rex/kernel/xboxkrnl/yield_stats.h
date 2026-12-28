@@ -10,12 +10,14 @@
 #include <cstddef>
 #include <string>
 
+#include <rex/platform.h>
+
 namespace rex::kernel::xboxkrnl {
 
 /**
  * Returns the busiest threads since the previous call, as "name=yields/spins"
  * separated by spaces, most active first; empty when no thread yielded.
  */
-std::string TakeYieldCountSummary(size_t max_threads);
+REX_KERNEL_API std::string TakeYieldCountSummary(size_t max_threads);
 
 }  // namespace rex::kernel::xboxkrnl

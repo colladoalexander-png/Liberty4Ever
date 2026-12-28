@@ -105,6 +105,12 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
   - Also moved: the **in-game menu extension** (Display/Advanced Graphics pages, sliders, options), and the **Android power code**: Thermal Guard, the performance hint, GPU clock watch, hot-thread pinning and the frame-wait hook. Their threads start when the game library loads, as before.
   - Areas these hooks touch that come later: the touch controls (help text, weapon HUD, radar, layout editor), quick save text, the 64-player multiplayer layer and Sony controller extras. Until then a clearly marked stand-in does what the game does without them (the game's own behaviour).
   - The port's log calls keep their 0.9 format next to 0.16's: in the game they are named `REX09LOG_*`, so the two logging systems never clash.
+- **The 0.9 start-up steps run on 0.16** (December 28). What the old app did before and after the game started now happens in the 0.16 app, in the same order:
+  - Launch options from the launcher (`--game_data_root`, `--user_data_root`, `--cache_root`, … and any setting as `--name=value`) are read again, and `native.toml` loads from the same folder.
+  - The 0.9 folder layout is kept: the game in `LibertyRecomp/game`, the update in `game/update`, saves in `LibertyRecomp/saves`, the shader cache in `LibertyRecomp/shader_cache`. 0.16 is pointed at those folders, so nothing has to be moved or installed again.
+  - Before the renderer starts: safe mode (`gta4_safe_mode`), then the presentation mode, upscaler, frame generation, anti-aliasing and HDR are checked against each other and fixed up exactly as on 0.9 (moved unchanged into `gta4_startup.cpp`).
+  - After the game starts: the Android services (GPU turbo, the thermal log, hot-thread pinning and the live settings watcher that applies changes from the launcher while you play), the presentation options, the anti-aliasing controller and the in-game menu's save path to `native.toml`.
+  - ReXGlue 0.16 now exports its yield counter (`TakeYieldCountSummary`), which the thermal log reads.
 - No phone tests are needed until the new build runs; then one test with a 10-minute report.
 
 **Thermal Guard acts when the phone limits the GPU** (December 28, 2026)

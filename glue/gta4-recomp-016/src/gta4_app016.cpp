@@ -20,7 +20,12 @@
 #include <android/native_window.h>
 #endif
 
+#include <rex09/filesystem.h>
+#include <rex09/graphics/gta4_native/anti_aliasing_policy.h>
 #include <rex09/runtime.h>
+
+#include "gta4_frontend_hooks.h"
+#include "gta4_presentation_options.h"
 
 #include "gta4_init.h"
 #include "gta4_settings016.h"
@@ -48,6 +53,15 @@ void ReadWindowSize(uint32_t& width, uint32_t& height) {
 #endif
 }
 
+}  // namespace
+
+namespace liberty {
+void ApplyStartupGraphicsPolicy();                                          // hooks/gta4_startup.cpp
+void StartAndroidServices(const std::filesystem::path& live_settings_file);  // hooks/android/android_startup.cpp
+}  // namespace liberty
+
+namespace {
+
 class Gta4App final : public rex::app::TitleApp {
  public:
   // "LibertyRecomp": 0.16 keeps the app's files in the folder of this name,
@@ -58,8 +72,11 @@ class Gta4App final : public rex::app::TitleApp {
   [[nodiscard]] rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {
     REX_TRY_VOID(TitleApp::OnConfigure(settings));
     REX_TRY_VOID(settings.Register(liberty::Gta4Settings::Get()));
-    REX_TRY_VOID(liberty::LoadNativeConfig(root.Get(), settings));
+    REX_TRY_VOID(liberty::LoadNativeConfig(root.Get(), GetArgs(), settings));
     liberty::runtime::SetUserDataRoot(root.Get());
+    // 0.9 GTA4App::OnPreSetup: safe mode, then the upscaler / frame generation
+    // / anti-aliasing / HDR combination, before the renderer starts.
+    liberty::ApplyStartupGraphicsPolicy();
     // The port's renderer (module rexgpu-xenos-gta4-native) draws the game.
     // At the title layer, so the config file and the command line still win.
     if (auto driver = settings.Find("gpu.driver")) {
@@ -76,6 +93,17 @@ class Gta4App final : public rex::app::TitleApp {
     g_ui = &GetUI();
     liberty::runtime::SetWindowSizeSource(&ReadWindowSize);
     liberty::runtime::SetTitleRunning(true);
+    // 0.9 GTA4App::OnPostSetup (the parts moved so far).
+    static bool started = false;
+    if (!started) {
+      started = true;
+#if defined(__ANDROID__)
+      liberty::StartAndroidServices(rex09::filesystem::GetUserFolder() / "live_cvars.txt");
+#endif
+      gta4::presentation::InitializeOptions();
+      rex09::graphics::gta4_native::InitializeAntiAliasingController();
+      gta4::frontend_menu::SetConfigPath(root.Get() / "native.toml");
+    }
     return {};
   }
 
