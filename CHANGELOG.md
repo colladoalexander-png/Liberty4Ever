@@ -125,6 +125,14 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
   - FSR 1 and CAS are enabled again in the renderer's presenter. They were left out of the 0.16 renderer build, which only had bilinear scaling.
   - The touch sources were missing from the app's build list in the previous commit, so that build failed to link; fixed.
   - Still to port: quick save, the controller button prompts (they need 0.16's file system), DLC folders and data mods.
+- **Quick save, button prompts, episodes, mods and speed settings on 0.16** (December 28):
+  - Quick save is back, with the launcher's cheats and the optional local achievement awards while cheating (`gta4_cheat_achievements`), now unlocked through 0.16's achievement manager. Native function lookups and thunks come from 0.16's title runtime.
+  - Controller button prompts: the patched `xbox360.rpf` with the icons of the connected controller is built as before and laid over the game's files with a 0.16 file-system overlay, before the game starts.
+  - Episodes (TLAD/TBOGT): 0.16 now reads marketplace packages from the same flat folder as 0.9, `<install>/dlc/<package>`, through a new 0.16 setting (`kernel.marketplace_root`). Installed episodes are found without moving anything.
+  - Loose data mods (`data_file_mods`, `<install>/mods`): the same checks and order as 0.9. Each mod is laid over `game:` / `update:`, and the report file and status are written for the launcher.
+  - Speed: the game build gets the 0.9 Android settings again: fused vmaddfp/vnmsubfp (as the console rounds), no float contraction beyond the generated code, 16 KB pages, direct calls between recompiled functions, the hot-function order file, ThinLTO and optional PGO. 0.16 compiled its own code with strict floating point, which blocks vectorizing the renderer's float math; on Android it now uses the 0.9 setting (contraction off).
+  - Build fixes for the NDK: the 0.9 and 0.16 headers both carried libc++'s missing `clock_cast` backport and both defined `REX_ASSERT`; now one definition wins (three hook files failed to compile).
+  - The launcher's game installer (`liberty_install`) still uses the 0.9 file system code; it will be built on its own (with its own hidden copy of that code) when the 0.16 APK is packaged.
 - **Multiplayer is skipped for the first 0.16 build.** The game runs offline; multiplayer comes back later as an update to the same app.
 - **Fixes found on the way:**
   - The last build failed to link (three Android performance settings were defined twice); fixed.

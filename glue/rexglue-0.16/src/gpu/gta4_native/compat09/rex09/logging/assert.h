@@ -63,6 +63,9 @@
    Assertion Macros
    ========================================================================= */
 
+/** Log error and assert (debug-only crash). In the 0.16 game files
+ * (LIBERTY_REX09_NO_GLOBAL_NAMES) 0.16's REX_ASSERT is the one in use. */
+#ifndef LIBERTY_REX09_NO_GLOBAL_NAMES
 /** Log error and assert (debug-only crash). */
 #define REX_ASSERT(cond, msg)                                \
   do {                                                       \
@@ -71,6 +74,7 @@
       assert(cond);                                          \
     }                                                        \
   } while (0)
+#endif
 
 /** Log error and return a value if condition fails. */
 #define REX_ASSERT_RET(cond, msg, retval)                    \

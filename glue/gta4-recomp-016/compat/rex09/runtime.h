@@ -46,9 +46,27 @@ class DisplayWindow {
   uint32_t GetActualPhysicalHeight() const;
 };
 
+/** 0.9's achievement list lookup, on 0.16's achievement manager. */
+class AchievementsView {
+ public:
+  /** Non-null when the title defines the achievement (0.9 returned its record). */
+  const void* FindAchievement(uint32_t id) const;
+};
+
+/** The signed-in profile as 0.9 reported it; 0.16 runs one local profile. */
+class UserProfileView {
+ public:
+  uint32_t signin_state() const { return 1; }
+  uint64_t xuid() const { return 0; }
+};
+
 class KernelStateView {
  public:
   ::rex::kernel::GuestAddressSpace* memory() const;
+  AchievementsView& achievements() const;
+  /** Unlocks it with 0.16's achievement manager (and its notification). */
+  void UnlockAchievement(uint32_t id) const;
+  UserProfileView* user_profile() const;
 };
 
 class Runtime {

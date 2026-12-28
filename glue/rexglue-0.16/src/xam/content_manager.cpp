@@ -40,6 +40,7 @@
 #include <rex/kernel/object/object.h>
 
 #include "xam/content_manager.h"
+#include "xam/xam_module.h"
 #include <rex/kernel/types/xex.h>
 #include <rex/xam/title_lifecycle.h>
 #include <rex/filesystem/file_system_factory.h>
@@ -129,6 +130,16 @@ std::filesystem::path ContentManager::ResolvePackageRoot(u64 xuid,
   auto xuid_str = std::format("{:016X}", xuid);
   auto title_id_str = std::format("{:08X}", title_id);
   auto content_type_str = std::format("{:08X}", static_cast<u32>(content_type));
+
+  // Liberty4Ever: the port's flat marketplace folder (<install>/dlc/<package>), as on 0.9.
+  if (content_type == rex::kernel::XContentType::kMarketplaceContent) {
+    if (auto* setting = GetXAMSettings().marketplace_root) {
+      std::filesystem::path marketplace = setting->Get();
+      if (!marketplace.empty()) {
+        return marketplace;
+      }
+    }
+  }
 
   // Layout is content_root/xuid/title_id/content_type/
   return detail::ResolveChain(root_path_, xuid_str, title_id_str, content_type_str);

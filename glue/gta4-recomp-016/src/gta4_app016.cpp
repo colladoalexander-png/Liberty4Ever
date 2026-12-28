@@ -31,6 +31,7 @@
 #include "input/context_touch_overlay.h"
 #include "input/context_touch_settings.h"
 #include "touch_input016.h"
+#include "rpf_button_prompts.h"
 #include "gta4_presentation_options.h"
 
 #include "gta4_init.h"
@@ -73,6 +74,8 @@ bool ReadWindowSizeChecked(uint32_t& width, uint32_t& height) {
 namespace liberty {
 void ApplyStartupGraphicsPolicy();                                          // hooks/gta4_startup.cpp
 void StartAndroidServices(const std::filesystem::path& live_settings_file);  // hooks/android/android_startup.cpp
+void ApplyDataMods(rex::kernel::TitleRuntime& title,
+                   const std::filesystem::path& game_root);           // data_mods016.cpp
 }  // namespace liberty
 
 namespace {
@@ -107,6 +110,11 @@ class Gta4App final : public rex::app::TitleApp {
     liberty::renderer::AttachGuestMemory(title.GetGuestMemory().GetView().GetVirtualMembase());
     g_ui = &GetUI();
     liberty::runtime::SetWindowSizeSource(&ReadWindowSize);
+    // 0.9 GTA4App::OnPostSetup: the controller's button prompts in xbox360.rpf,
+    // laid over the game's files before the title starts.
+    gta4::button_prompts::PrepareAndMount(title, liberty::GameRoot(), liberty::CacheRoot());
+    // 0.9's loose data mods (<install>/mods, data_file_mods), laid over game: and update:.
+    liberty::ApplyDataMods(title, liberty::GameRoot());
     liberty::runtime::SetTitleRuntime(&title);
     liberty::runtime::SetTitleRunning(true);
     // 0.9 GTA4App::OnPostSetup (the parts moved so far).

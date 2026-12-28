@@ -17,10 +17,7 @@
 
 #include <rex09/crypto/sha256.h>
 #include <rex09/filesystem.h>
-#include <rex09/filesystem/devices/host_path_device.h>
-#include <rex09/filesystem/vfs.h>
 #include <rex09/logging.h>
-#include <rex09/runtime.h>
 
 extern "C" {
 #include <rijndael-alg-fst.h>
@@ -568,31 +565,41 @@ std::optional<std::filesystem::path> PrepareArchive(const std::filesystem::path&
   return destination;
 }
 
-bool MountArchive(rex09::Runtime& runtime, const std::filesystem::path& archive) {
-  auto* file_system = runtime.file_system();
-  auto device =
-      std::make_unique<rex09::filesystem::HostPathDevice>(kPromptMount, archive.parent_path(), true);
-  if (!device->Initialize() || !file_system->RegisterDevice(std::move(device))) {
-    REX09LOG_WARN("Button prompts: could not mount shadow archive directory");
+bool MountArchive(::rex::kernel::TitleRuntime& title, const std::filesystem::path& archive) {
+  // 0.16 lays a folder over a mount; the folder holds the shadow archive as
+  // xbox360.rpf (a hard link to the cached file, or a copy where links fail).
+  const auto overlay = archive.parent_path() / "overlay";
+  const auto linked = overlay / "xbox360.rpf";
+  std::error_code fs_error;
+  std::filesystem::create_directories(overlay, fs_error);
+  fs_error.clear();
+  std::filesystem::remove(linked, fs_error);
+  fs_error.clear();
+  std::filesystem::create_hard_link(archive, linked, fs_error);
+  if (fs_error) {
+    fs_error.clear();
+    std::filesystem::copy_file(archive, linked, std::filesystem::copy_options::overwrite_existing,
+                               fs_error);
+  }
+  if (fs_error) {
+    REX09LOG_WARN("Button prompts: could not prepare overlay '{}': {}", linked.string(),
+                  fs_error.message());
     return false;
   }
-
-  std::string target(kPromptMount);
-  target.push_back('\\');
-  target.append(archive.filename().string());
-  file_system->RegisterSymbolicLink("game:\\xbox360.rpf", target);
-  file_system->RegisterSymbolicLink("d:\\xbox360.rpf", target);
+  if (!MountOverlay(title, overlay)) {
+    return false;
+  }
   REX09LOG_INFO("Button prompts: redirected game:/xbox360.rpf to '{}'", archive.string());
   return true;
 }
 
 }  // namespace
 
-bool PrepareAndMount(rex09::Runtime& runtime, const std::filesystem::path& game_data_root,
+bool PrepareAndMount(::rex::kernel::TitleRuntime& title, const std::filesystem::path& game_data_root,
                      const std::filesystem::path& cache_root) {
   const std::string variant = SelectVariant();
   auto archive = PrepareArchive(game_data_root, cache_root, variant);
-  return archive && MountArchive(runtime, *archive);
+  return archive && MountArchive(title, *archive);
 }
 
 }  // namespace gta4::button_prompts

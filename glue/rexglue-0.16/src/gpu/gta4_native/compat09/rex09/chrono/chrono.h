@@ -116,8 +116,10 @@ using XSystemClock = detail::NtSystemClock<detail::Domain::Guest>;
 
 namespace std::chrono {
 
-#if defined(__APPLE__) || defined(__ANDROID__)
+#if (defined(__APPLE__) || defined(__ANDROID__)) && !defined(REX_LIBCPP_CLOCK_CAST_DEFINED)
 // Apple libc++ and the NDK libc++ do not expose clock_time_conversion or clock_cast.
+// Shared with 0.16's rex/chrono.h: whichever comes first defines them.
+#define REX_LIBCPP_CLOCK_CAST_DEFINED 1
 template <class, class>
 struct clock_time_conversion {};
 

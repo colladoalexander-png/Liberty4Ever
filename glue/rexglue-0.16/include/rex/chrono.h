@@ -244,7 +244,10 @@ inline u64 DecodeFATTimestamp(u32 date, u32 time) {
 // NOLINTNEXTLINE(bugprone-std-namespace-modification): permitted program defined clock
 namespace std::chrono {
 
-#ifdef _LIBCPP_VERSION
+#if defined(_LIBCPP_VERSION) && !defined(REX_LIBCPP_CLOCK_CAST_DEFINED)
+// Liberty4Ever: the port's 0.9 headers (rex09/chrono/chrono.h) carry the same
+// backport; whichever comes first defines it.
+#define REX_LIBCPP_CLOCK_CAST_DEFINED 1
 /**
  * Replaces the C++20 clock conversion trait, which libc++ does not provide.
  */

@@ -51,6 +51,8 @@ def rename(text):
     text = text.replace("<rex09/hook.h>", "<rex/ppc/hook.h>")
     text = text.replace("<rex09/system/lzx.h>", "<rex/filesystem/lzx_persistent.h>")
     text = text.replace("rex09::lzx::", "::rex::lzx::")
+    # The facade's memory() is the title's 0.16 address space.
+    text = text.replace("rex09::memory::Memory*", "::rex::kernel::GuestAddressSpace*")
     # The port's 0.9 log macros carry a REX09 prefix in the game, beside
     # 0.16's REXLOG_* (compat09/rex09/logging/macros_game.h).
     return LOG_MACROS.sub(lambda m: "REX09" + m.group(1)[3:], text)

@@ -143,11 +143,50 @@ const std::filesystem::path& Runtime::user_data_root() const {
 
 }  // namespace rex09
 
+namespace liberty::xam016 {
+// achievements016.cpp (0.16 XAM headers only: they clash with the 0.9 ones).
+bool HasAchievement(::rex::kernel::TitleRuntime& title, uint32_t id);
+void UnlockAchievement(::rex::kernel::TitleRuntime& title, uint32_t id);
+}  // namespace liberty::xam016
+
 namespace rex09 {
 
 system::FunctionDispatcher* Runtime::function_dispatcher() const {
   static system::FunctionDispatcher dispatcher;
   return &dispatcher;
+}
+
+::PPCFunc* system::FunctionDispatcher::GetFunction(uint32_t guest_address) {
+  auto* title = liberty::runtime::g_title.load(std::memory_order_acquire);
+  if (!title) {
+    return nullptr;
+  }
+  auto function = title->FindFunction(guest_address);
+  return function ? *function : nullptr;
+}
+
+const void* AchievementsView::FindAchievement(uint32_t id) const {
+  auto* title = liberty::runtime::g_title.load(std::memory_order_acquire);
+  if (!title) {
+    return nullptr;
+  }
+  return liberty::xam016::HasAchievement(*title, id) ? this : nullptr;
+}
+
+AchievementsView& KernelStateView::achievements() const {
+  static AchievementsView view;
+  return view;
+}
+
+void KernelStateView::UnlockAchievement(uint32_t id) const {
+  if (auto* title = liberty::runtime::g_title.load(std::memory_order_acquire)) {
+    liberty::xam016::UnlockAchievement(*title, id);
+  }
+}
+
+UserProfileView* KernelStateView::user_profile() const {
+  static UserProfileView profile;
+  return &profile;
 }
 
 uint32_t system::FunctionDispatcher::AllocateThunk(::PPCFunc* func, uint32_t caller_address) {

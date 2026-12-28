@@ -19,6 +19,8 @@ class FunctionDispatcher {
  public:
   /** A guest address that runs func; 0 when no title runs or the pool is full. */
   uint32_t AllocateThunk(::PPCFunc* func, uint32_t caller_address);
+  /** The recompiled (or hooked) function at a guest address; null when there is none. */
+  ::PPCFunc* GetFunction(uint32_t guest_address);
 };
 
 }  // namespace rex09::system

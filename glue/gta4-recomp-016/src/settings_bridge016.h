@@ -27,4 +27,8 @@ namespace liberty {
                                                  std::span<const std::string> args,
                                                  rex::SettingsRegistry& settings);
 
+/** After LoadNativeConfig: the game folder and the cache folder, as 0.9 resolved them. */
+const std::filesystem::path& GameRoot();
+const std::filesystem::path& CacheRoot();
+
 }  // namespace liberty

@@ -34,6 +34,8 @@ struct XAMSettings {
   Setting<bool>* headless = nullptr;    /**< System dialogs return immediately without showing. */
   Setting<u32>* user_country = nullptr; /**< Console country code. */
   Setting<u32>* license_mask = nullptr; /**< Content license mask. */
+  /** Liberty4Ever: the flat marketplace package folder; empty for the content root. */
+  Setting<std::filesystem::path>* marketplace_root = nullptr;
 };
 
 /** Returns the settings the XAM exports read. */

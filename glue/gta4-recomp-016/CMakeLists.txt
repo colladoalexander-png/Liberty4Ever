@@ -117,6 +117,15 @@ list(
   src/hooks/legal_screen_trace.cpp
   src/hooks/gta4_audio_lifetime_trace.cpp
   src/hooks/gta4_audio_ramped_mix.cpp
+  # Quick save, the launcher's cheats and local achievement awards.
+  src/hooks/gta4_quicksave_hooks.cpp
+  compat/src/achievements016.cpp
+  compat/src/crypto/sha256.cpp
+  # The controller's button prompts in xbox360.rpf (a VFS overlay on 0.16).
+  src/hooks/rpf_button_prompts.cpp
+  src/button_prompts016.cpp
+  src/data_mods016.cpp
+  "${LIBERTY_REPO_ROOT}/glue/rexglue-sdk-main/thirdparty/crypto/rijndael-alg-fst.c"
   "${LIBERTY_SDK_DIR}/src/filesystem/lzx_persistent.cpp"
 )
 if (ANDROID)
@@ -156,6 +165,16 @@ target_include_directories(
   PRIVATE "${LIBERTY_SDK_DIR}/thirdparty/Vulkan-Headers/include" "${LIBERTY_SDK_DIR}/thirdparty/xxHash"
           "${LIBERTY_REPO_ROOT}/thirdparty/json/single_include" "${LIBERTY_REPO_ROOT}/LibertyRecompLib"
 )
+# The button prompt assets and the RPF key: looked up in the app's resources
+# first, these build-time paths are only a fallback (as on 0.9).
+set_source_files_properties(
+  src/hooks/rpf_button_prompts.cpp
+  PROPERTIES COMPILE_DEFINITIONS
+             "GTA4_BUTTON_PROMPT_ASSET_ROOT=\"${LIBERTY_REPO_ROOT}/LibertyRecompLib/private/button_prompts\";GTA4_RPF_AES_KEY_SOURCE=\"${LIBERTY_REPO_ROOT}/LibertyRecompLib/aes_key.bin\""
+             INCLUDE_DIRECTORIES "${LIBERTY_REPO_ROOT}/glue/rexglue-sdk-main/thirdparty/crypto")
+# picosha2 (MIT, header-only) for the 0.9 SHA-256 helpers, only in that file.
+set_source_files_properties(compat/src/crypto/sha256.cpp PROPERTIES INCLUDE_DIRECTORIES
+                            "${LIBERTY_REPO_ROOT}/glue/rexglue-sdk-main/thirdparty")
 # 0.16's global names (u32, PPCContext) win over the 0.9 copies in the hooks.
 target_compile_definitions(liberty4ever PRIVATE LIBERTY_REX09_NO_GLOBAL_NAMES VK_NO_PROTOTYPES)
 # The 0.9 code is not held to 0.16's warning set while it is ported.
@@ -178,4 +197,60 @@ target_link_libraries(liberty4ever PRIVATE rexhid SDL3::SDL3)
 target_link_libraries(liberty4ever PRIVATE mspack)
 if (UNIX AND NOT APPLE)
   target_link_options(liberty4ever PRIVATE -Wl,--no-undefined)
+endif ()
+
+# ---------------------------------------------------------------------------
+# Android performance settings, as the 0.9 app had them (gta4-recomp/CMakeLists.txt).
+# The CPU target (-march) comes from CMAKE_C/CXX_FLAGS, set by the APK build.
+# ---------------------------------------------------------------------------
+if (ANDROID)
+  # Guest float math is not fused or reordered beyond what the generated code
+  # says (the SDK uses the same setting on Android).
+  target_compile_options(gta4-recompiled PRIVATE -ffp-contract=off)
+  target_compile_options(liberty4ever PRIVATE -ffp-contract=off)
+  # vmaddfp/vnmsubfp with one rounding (fmla), as the console's VMX does.
+  option(LIBERTY_ANDROID_FUSED_VMADDFP "Fused vmaddfp/vnmsubfp in the recompiled code" ON)
+  if (LIBERTY_ANDROID_FUSED_VMADDFP)
+    target_compile_definitions(gta4-recompiled PRIVATE REX_FUSED_VMADDFP=1)
+  endif ()
+  # 16 KB pages (Android 15+), SDL_main and JNI_OnLoad found by dlsym, and
+  # direct calls between the recompiled functions (nothing interposes them).
+  target_link_options(
+    liberty4ever PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--export-dynamic-symbol=SDL_main"
+    "-Wl,--export-dynamic-symbol=JNI_OnLoad" "-Wl,-Bsymbolic-functions"
+  )
+  # The hottest functions first in .text (the 0.9 list: the guest function
+  # names are the same); lld skips names that are absent.
+  set(LIBERTY_ANDROID_SYMBOL_ORDER
+      "${LIBERTY_REPO_ROOT}/glue/rexglue-sdk-main/gta4-recomp/android_symbol_order.txt"
+      CACHE FILEPATH "lld symbol ordering file for Android (empty: off)")
+  if (LIBERTY_ANDROID_SYMBOL_ORDER AND EXISTS "${LIBERTY_ANDROID_SYMBOL_ORDER}")
+    target_link_options(liberty4ever PRIVATE "-Wl,--symbol-ordering-file=${LIBERTY_ANDROID_SYMBOL_ORDER}"
+                        "-Wl,--no-warn-symbol-ordering")
+    set_property(TARGET liberty4ever APPEND PROPERTY LINK_DEPENDS "${LIBERTY_ANDROID_SYMBOL_ORDER}")
+  endif ()
+  # ThinLTO across the recompiled game: small guest functions inline into
+  # their callers at link time.
+  option(LIBERTY_ANDROID_THINLTO "ThinLTO for libmain on Android" ON)
+  if (LIBERTY_ANDROID_THINLTO)
+    target_compile_options(gta4-recompiled PRIVATE -flto=thin)
+    target_compile_options(liberty4ever PRIVATE -flto=thin)
+    target_link_options(liberty4ever PRIVATE -flto=thin "-Wl,--thinlto-jobs=8"
+                        "-Wl,--thinlto-cache-dir=${CMAKE_BINARY_DIR}/thinlto-cache")
+  endif ()
+  # Profile-guided optimization: "generate" builds the recording libmain, a
+  # merged .profdata builds the optimized one. Empty: off.
+  set(LIBERTY_ANDROID_PGO "" CACHE STRING "Android libmain PGO: generate | <file.profdata>")
+  if (LIBERTY_ANDROID_PGO STREQUAL "generate")
+    target_compile_options(gta4-recompiled PRIVATE -fprofile-generate)
+    target_compile_options(liberty4ever PRIVATE -fprofile-generate)
+    target_link_options(liberty4ever PRIVATE -fprofile-generate)
+    target_compile_definitions(liberty4ever PRIVATE LIBERTY_PGO_GENERATE=1)
+  elseif (LIBERTY_ANDROID_PGO)
+    foreach (target gta4-recompiled liberty4ever)
+      target_compile_options(${target} PRIVATE "-fprofile-use=${LIBERTY_ANDROID_PGO}"
+                             -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date)
+    endforeach ()
+    target_link_options(liberty4ever PRIVATE "-fprofile-use=${LIBERTY_ANDROID_PGO}")
+  endif ()
 endif ()

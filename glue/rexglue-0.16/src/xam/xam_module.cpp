@@ -83,6 +83,11 @@ Result<void> XAMModule::Init() {
     return Err(license_mask.error());
   }
   found.license_mask = *license_mask;
+  auto marketplace_root = FindSetting<std::filesystem::path>(*settings_, "kernel.marketplace_root");
+  if (!marketplace_root) {
+    return Err(marketplace_root.error());
+  }
+  found.marketplace_root = *marketplace_root;
   g_settings = found;
   return {};
 }

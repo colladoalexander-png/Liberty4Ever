@@ -132,6 +132,10 @@ void SetPath(rex::SettingsRegistry& settings, std::string_view key,
 
 // The folders of the 0.9 app (gta4-recomp/src/gta4_app.h, OnConfigurePaths),
 // all under the app folder (LibertyRecomp), set at the title layer so a
+// The resolved 0.9 folders (GameRoot/CacheRoot).
+std::filesystem::path g_game_root;
+std::filesystem::path g_cache_root;
+
 // config file or command line can still move them.
 void ApplyLegacyPaths(const std::filesystem::path& app_root, rex::SettingsRegistry& settings) {
   const auto value = [](const char* name) {
@@ -157,12 +161,19 @@ void ApplyLegacyPaths(const std::filesystem::path& app_root, rex::SettingsRegist
   const std::filesystem::path user = value("user_data_root");
   SetPath(settings, "app.user_root", user.empty() ? app_root / "saves" : user);
 
+  // The episodes: <install>/dlc/<package>, beside "game" (0.9's marketplace
+  // content root; the launcher installs them there).
+  SetPath(settings, "kernel.marketplace_root", game.parent_path() / "dlc");
+
   const std::filesystem::path cache = value("cache_root");
   SetPath(settings, "app.cache_root", cache.empty() ? app_root / "shader_cache" : cache);
+  g_game_root = game;
+  g_cache_root = cache.empty() ? app_root / "shader_cache" : cache;
 
-  REXLOG_INFO("settings bridge: game {}, update {}, saves {}", game.string(),
+  REXLOG_INFO("settings bridge: game {}, update {}, saves {}, episodes {}", game.string(),
               update.empty() ? std::string("none") : update.string(),
-              (user.empty() ? app_root / "saves" : user).string());
+              (user.empty() ? app_root / "saves" : user).string(),
+              (game.parent_path() / "dlc").string());
 }
 
 void ApplyLaunchArguments(std::span<const std::string> args) {
@@ -216,6 +227,14 @@ rex::Result<void> LoadNativeConfig(const std::filesystem::path& app_root,
         });
   }
   return {};
+}
+
+const std::filesystem::path& GameRoot() {
+  return g_game_root;
+}
+
+const std::filesystem::path& CacheRoot() {
+  return g_cache_root;
 }
 
 }  // namespace liberty

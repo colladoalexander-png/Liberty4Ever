@@ -4,7 +4,6 @@
  *
  * The hooks ported so far call into areas that move later in phase 5
  * (docs/REXGLUE_UPGRADE.md):
- *   - quick save (gta4_quicksave_hooks.cpp): its menu text and the launcher's cheats;
  *   - the 64-player multiplayer layer (gta4_multiplayer_64_hooks.cpp): the
  *     primary player info alias. Multiplayer is skipped for the first 0.16
  *     build, so this one stays until it comes back;
@@ -18,7 +17,6 @@
 #include <cstdint>
 
 #include "gta4_init.h"
-#include "gta4_quicksave_hooks.h"
 
 // Run the original once, as without the multiplayer layer.
 void GTA4_RunWithPrimaryPlayerInfoAlias(PPCContext& ctx, uint8_t* base,
@@ -26,24 +24,7 @@ void GTA4_RunWithPrimaryPlayerInfoAlias(PPCContext& ctx, uint8_t* base,
   original(ctx, base);
 }
 
-namespace gta4::quicksave {
-bool ResolveText(PPCContext& context, uint8_t* base) {
-  (void)context;
-  (void)base;
-  return false;  // the game's own text
-}
-// The native-function registrations the game makes (achievement award, ...):
-// quick save watches them; until it moves the game keeps its own handlers.
-void ObserveNativeRegistration(PPCContext& context, uint8_t* base) {
-  (void)context;
-  (void)base;
-}
-// The launcher's cheat menu (android_platform_stubs.cpp): not queued until quick save moves.
-bool QueueCheat(uint32_t index) {
-  (void)index;
-  return false;
-}
-}  // namespace gta4::quicksave
+// Quick save (menu text, cheats, native registrations) moved: gta4_quicksave_hooks.cpp.
 
 // Sony controller gestures (gta4_sony_feedback.cpp, not used on Android): no
 // replay, nothing to close at the end of a poll.

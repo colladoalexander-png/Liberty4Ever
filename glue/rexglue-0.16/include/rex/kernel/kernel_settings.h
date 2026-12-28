@@ -12,6 +12,8 @@
 
 #include <string>
 
+#include <filesystem>
+
 #include <rex/platform.h>
 #include <rex/setting.h>
 #include <rex/types.h>
@@ -25,6 +27,11 @@ class REX_KERNEL_API KernelSettings final : public SettingOwner {
               kLockedInGame);
   REX_SETTING(u32, user_country, 103, "Console country code", kLockedInGame);
   REX_SETTING(u32, license_mask, 0, "Content license mask", kLockedInGame);
+  // Liberty4Ever: the 0.9 port kept marketplace packages (the episodes) in one
+  // flat folder, <install>/dlc/<package>. Empty keeps 0.16's per-profile layout.
+  REX_SETTING(std::filesystem::path, marketplace_root, "",
+              "Folder that holds the marketplace packages directly; empty uses the content root",
+              kLockedInGame);
   REX_SETTING(std::string, command_line, "", "Arguments the title sees after default.xex",
               kLockedInGame);
   REX_SETTING(std::string, debug_text_encoding, "utf8",
