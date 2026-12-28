@@ -216,7 +216,14 @@ jobs:
           grep -E "undefined (symbol|reference)" "$RUNNER_TEMP/gta4.log" | sort | uniq -c | sort -rn | head -150
           echo "===== failed steps"
           grep -E "^FAILED:|CMake Error|Traceback|Error:" -A6 "$RUNNER_TEMP/gta4.log" | head -120
+          echo "===== shader overrides step"
+          grep -E "hash-specific shader overrides|shader_override_cache|shader_cache.cpp" "$RUNNER_TEMP/gta4.log" | head -5
           if [ $status -eq 0 ]; then
-            ls -la out/build/android-arm64/*/librexgpu-xenos-gta4-native.so out/build/android-arm64/**/librexgpu-xenos-gta4-native.so 2>/dev/null || find out/build/android-arm64 -name 'librexgpu-xenos-gta4-native.so' -exec ls -la {} +
+            echo "===== the driver library and its exports"
+            so=$(find out -name 'librexgpu-xenos-gta4-native.so' | head -n 1)
+            ls -la "$so"
+            READELF="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+            "$READELF" --dyn-syms --wide "$so" | grep -E "liberty_gta4_native|rex_module|REX" | head -20
+            echo "needed:"; "$READELF" -d "$so" | grep NEEDED
           fi
           exit $status
