@@ -79,12 +79,12 @@ jobs:
       - name: Configure (android-arm64)
         working-directory: ${{ env.SDK_DIR }}
         run: |
-          cmake --preset android-arm64 -DANDROID_PLATFORM="android-${ANDROID_API}" -DREXGLUE_BUILD_TESTS=OFF 2>&1 | tee "$RUNNER_TEMP/configure.log"
+          cmake --preset android-arm64 -DANDROID_PLATFORM="android-${ANDROID_API}" -DREXGLUE_BUILD_TESTS=OFF -DREXGLUE_SKIP_HOST_TOOL=ON 2>&1 | tee "$RUNNER_TEMP/configure.log"
 
-      - name: Build and install the SDK
+      - name: Build the SDK
         working-directory: ${{ env.SDK_DIR }}
         run: |
-          cmake --build out/build/android-arm64 --config Release --target install --parallel 4 -- -k 0 2>&1 \
+          cmake --build out/build/android-arm64 --config Release --parallel 4 -- -k 0 2>&1 \
             | tee "$RUNNER_TEMP/build.log" | grep -E "error|warning: unused|Building the rexglue tool|Install" | head -400
           test "${PIPESTATUS[0]}" = 0
 
@@ -92,6 +92,8 @@ jobs:
         if: failure()
         run: |
           grep -n -m 200 -E "error[: ]|FAILED" "$RUNNER_TEMP"/*.log || true
+          echo "===== context of each failure"
+          grep -n -B 3 -A 60 "^FAILED" "$RUNNER_TEMP/build.log" | grep -vE "^\S*-\[[0-9]+/[0-9]+\] Building" | head -400 || true
 
       - name: Keep logs
         if: always()

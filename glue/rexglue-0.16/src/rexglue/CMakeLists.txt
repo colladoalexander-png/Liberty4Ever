@@ -38,7 +38,10 @@ rex_target_pch(rexglue <CLI/CLI.hpp>)
 
 # The tool runs at build time. An Android build cannot run its own tool, and it builds a second one
 # for the build machine.
-if (CMAKE_CROSSCOMPILING AND ANDROID)
+# Liberty4Ever: REXGLUE_SKIP_HOST_TOOL leaves the build machine's tool out. The
+# port never runs codegen (its game code is already generated), so it needs
+# neither tool.
+if (CMAKE_CROSSCOMPILING AND ANDROID AND NOT REXGLUE_SKIP_HOST_TOOL)
   include(${REXGLUE_ROOT}/cmake/rexglue_host_tool.cmake)
   rexglue_add_host_tool()
 else ()

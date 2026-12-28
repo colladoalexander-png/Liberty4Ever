@@ -46,6 +46,9 @@ set(CMAKE_FOLDER "sdk")
 
 option(REXGLUE_BUILD_TESTS "Build unit tests" ${PROJECT_IS_TOP_LEVEL})
 option(REXGLUE_BUILD_PPC_TESTS "Build PPC instruction tests" OFF)
+# Liberty4Ever: an Android build that never runs codegen skips the tool built
+# for the build machine (see src/rexglue/CMakeLists.txt).
+option(REXGLUE_SKIP_HOST_TOOL "Android: do not build the rexglue tool for the build machine" OFF)
 option(REXGLUE_ENABLE_SANITIZERS "Enable UndefinedBehaviorSanitizer" OFF)
 option(REXGLUE_ENABLE_TSAN "Enable ThreadSanitizer" OFF)
 option(REXGLUE_ENABLE_TRACY "Enable Tracy profiler integration" ON)
