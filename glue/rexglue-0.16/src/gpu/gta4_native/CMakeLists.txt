@@ -26,7 +26,17 @@ add_library(
   temporal/shader_archive.cpp
   temporal/vulkan_scene.cpp
   temporal/vulkan_frame_generation.cpp
+  temporal/dlss_upscaler.cpp
+  temporal/dlss_frame_generation.cpp
+  temporal/dlss_bootstrap.cpp
+  core/options.cpp
+  modern_shader_options.cpp
 )
+# The pure parts of the port's 0.9 SDK the renderer links against (Xenos and
+# texture tables, the Vulkan host, the presenter, diagnostics), renamed to rex09.
+file(GLOB_RECURSE GTA4_NATIVE_COMPAT09_SOURCES CONFIGURE_DEPENDS
+     "${CMAKE_CURRENT_SOURCE_DIR}/compat09/src/*.cpp")
+target_sources(rexgpu-gta4-native-objects PRIVATE ${GTA4_NATIVE_COMPAT09_SOURCES})
 
 target_compile_features(rexgpu-gta4-native-objects PRIVATE cxx_std_23)
 set_target_properties(rexgpu-gta4-native-objects PROPERTIES POSITION_INDEPENDENT_CODE ON)
