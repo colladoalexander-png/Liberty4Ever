@@ -71,7 +71,9 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
   - Not carried over: mapping guest thread priorities to Android "nice" values. It only ran with `ignore_thread_priorities` off, which no build used (0.16 keeps it on by default too), so behaviour is unchanged.
   - Carried over: **the streaming LZX decoder** that replaces GTA IV's own decompressor for game resources (`rex/filesystem/lzx_persistent.h`, unchanged), and the reviewed libmspack patch it needs (Xbox XMem raw blocks are not padded), now also registered for the 0.16 copy of libmspack and applied by the 0.16 workflow.
   - Already in 0.16: the guest `memcpy`/`memset` family takes a 32-bit size (the port had fixed a crash where the upper half of a 64-bit register reached `memset`).
-  - Left for phase 4 (diagnostics): the log lines sent to logcat, which the in-app reports read.
+  - Carried over, **file reads while GTA IV streams** (`kernel/object/file_object.cpp`): a read at an explicit offset on an asynchronous file no longer moves the file's shared position (0.16 moved it after every non-zero offset, so overlapping streaming requests corrupted each other's position); synchronous files follow every read, including one at offset 0; a scatter read at offset 0 reads from offset 0 instead of the current position, and stops at a short page; and the whole destination must be one writable heap range, for virtual memory too, so a bad guest pointer fails the read instead of crashing.
+  - Already in 0.16: a read without an offset uses the current position (0.9 used offset 0), and the completion routine is queued before the event is set.
+  - Left for phase 4 (diagnostics): the log lines sent to logcat, which the in-app reports read; quieter logging of GTA IV's optional cache-file probes.
 - No phone tests are needed until the new build runs; then one test with a 10-minute report.
 
 **Thermal Guard acts when the phone limits the GPU** (December 28, 2026)

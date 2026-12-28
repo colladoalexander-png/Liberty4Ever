@@ -54,14 +54,35 @@ X_STATUS FileObject::ReadInternal(TitleRuntime& runtime, u32 buffer_address, u32
                                   u64 byte_offset, u32* out_bytes_read, u32 apc_context,
                                   bool notify_completion) {
   auto* memory = StateOf(runtime).GetAddressSpace();
-  if (byte_offset == static_cast<u64>(-1)) {
+  // Liberty4Ever: GTA IV streams with several requests in flight on one file.
+  // Synchronous file objects follow every successful transfer's effective
+  // offset, including an explicit offset of zero; asynchronous explicit-offset
+  // reads leave the shared position alone; reads at the current position are
+  // serialized by file_lock and advance it. 0.16 moved the position after any
+  // non-zero explicit offset, so overlapping asynchronous reads corrupted it.
+  const bool use_current_position = byte_offset == static_cast<u64>(-1);
+  const bool advances_position = is_synchronous || use_current_position;
+  if (use_current_position) {
     byte_offset = position_;
   }
-
   size_t bytes_read = 0;
   X_STATUS result = X_STATUS_SUCCESS;
-  if (buffer_length) {
-    if (UINT32_MAX - buffer_address < buffer_length) {
+  if (advances_position && byte_offset > UINT64_MAX - buffer_length) {
+    // The completion below still runs, so a waiter on the file is released.
+    result = X_STATUS_INVALID_PARAMETER;
+  } else if (buffer_length) {
+    const u32 high_address = buffer_address + buffer_length - 1;
+    rex::kernel::BaseHeap* range_heap =
+        UINT32_MAX - buffer_address < buffer_length - 1 ? nullptr : memory->LookupHeap(buffer_address);
+    // Liberty4Ever: the whole destination must lie in one heap and be
+    // writable, for virtual heaps too (0.16 checked access only for physical
+    // memory), so a bad guest pointer fails the read instead of the process.
+    const bool range_ok = range_heap && range_heap == memory->LookupHeap(high_address) && [&] {
+      const auto access = range_heap->QueryRangeAccess(buffer_address, high_address);
+      return access == memory::PageAccess::kReadWrite ||
+             access == memory::PageAccess::kExecuteReadWrite;
+    }();
+    if (!range_ok) {
       result = X_STATUS_ACCESS_VIOLATION;
     } else {
       u32 buffer_guest_high_address = buffer_address + buffer_length - 1;
@@ -100,10 +121,9 @@ X_STATUS FileObject::ReadInternal(TitleRuntime& runtime, u32 buffer_address, u32
               buffer_physical_heap->TriggerCallbacks(buffer_address, buffer_length, true, true);
             }
 
-            if (byte_offset) {
-              position_ = byte_offset;
+            if (advances_position) {
+              position_ = byte_offset + bytes_read;
             }
-            position_ += bytes_read;
           }
         }
       }
@@ -222,18 +242,18 @@ X_STATUS FileObject::ReadScatter(TitleRuntime& runtime, u32 segments_address, u3
     }
 
     u32 bytes_read = 0;
+    // Liberty4Ever: an explicit offset of zero is a real offset (0.16 turned it
+    // into "current position"); each page continues where the last one ended.
     result = ReadInternal(
         runtime, read_buffer, read_length,
-        byte_offset ? ((byte_offset != ~u64{0} && byte_offset != ~u64{1}) ? byte_offset + read_total
-                                                                          : byte_offset)
-                    : -1,
+        (byte_offset != ~u64{0} && byte_offset != ~u64{1}) ? byte_offset + read_total : byte_offset,
         &bytes_read, apc_context, false);
 
-    if (result != X_STATUS_SUCCESS) {
+    read_total += bytes_read;
+    // A short page ends the transfer (end of file), as on the console.
+    if (result != X_STATUS_SUCCESS || bytes_read != read_length) {
       break;
     }
-
-    read_total += bytes_read;
     read_remain -= read_length;
   }
 
