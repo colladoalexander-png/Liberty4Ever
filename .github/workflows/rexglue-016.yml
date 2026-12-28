@@ -134,7 +134,7 @@ jobs:
           sed -e 's/@[A-Z_]*@/0/g' "$SDK_DIR/include/rex/version.h.in" > "$RUNNER_TEMP/inc/rex/version.h"
           T="$SDK_DIR/thirdparty"
           FLAGS="--target=aarch64-linux-android29 -std=c++23 -fsyntax-only -w -march=armv8.2-a+fp16+dotprod \
-            -DREX_PHYSICAL_OFFSET_IN_CODE=1 -I$RUNNER_TEMP/inc -I$SDK_DIR/include -I$T/simde -I$T/spdlog/include -I$T/xxHash"
+            -DREX_PHYSICAL_OFFSET_IN_CODE=0 -I$RUNNER_TEMP/inc -I$SDK_DIR/include -I$T/simde -I$T/spdlog/include -I$T/xxHash"
           ls "$WORK"/*.cpp | xargs -P 4 -I{} sh -c '"$CXX_ANDROID" '"$FLAGS"' "{}" 2> "{}.err" || echo "FAILED {}"' | tee "$RUNNER_TEMP/failed.txt"
           for f in "$WORK"/*.err; do [ -s "$f" ] && { echo "== $f"; grep -m 8 "error" "$f"; }; done
           echo "$(ls "$WORK"/*.cpp | wc -l) files checked"

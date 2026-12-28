@@ -33,7 +33,8 @@ OLD_INCLUDES = """#include <rex/ppc.h>
 #include <rex/thread/mutex.h>
 #include <rex/system/mmio_handler.h>"""
 
-NEW_INCLUDES = """#include <mutex>
+NEW_INCLUDES = """#include <bit>
+#include <mutex>
 #include <rex/ppc/hook.h>
 #include <rex/ppc/call.h>
 #include <rex/ppc/context.h>
@@ -186,11 +187,116 @@ inline simde__m128i simde_mm_sllv_epi8(simde__m128i a, simde__m128i count) {
 }
 """
 
+# MMIO accesses take the 0.16 form (rex::ppc MMIO blocks and slots) in place of
+# the 0.9 rex::runtime::MMIOHandler; copied from the 0.16 codegen (pch_h.inja).
+MMIO_016 = r"""#define REX_GPU_LOAD32(addr) rex::ppc::detail::mmio_slots[0].read(rex::ppc::detail::mmio_slots[0].context, (addr))
+#define REX_GPU_STORE32(addr, val) \
+  rex::ppc::detail::mmio_slots[0].write(rex::ppc::detail::mmio_slots[0].context, (addr), static_cast<u32>(val))
+#define REX_APU_LOAD32(addr) rex::ppc::detail::mmio_slots[1].read(rex::ppc::detail::mmio_slots[1].context, (addr))
+#define REX_APU_STORE32(addr, val) \
+  rex::ppc::detail::mmio_slots[1].write(rex::ppc::detail::mmio_slots[1].context, (addr), static_cast<u32>(val))
+
+#define REX_MM_STORE_U8(addr, val)                                                                      \
+  do {                                                                                                  \
+    u32 _mmio_addr = (addr);                                                                            \
+    if (rex::ppc::IsMMIOBlockAddress(_mmio_addr)) {                                                          \
+      rex::ppc::MMIONarrowStore(_mmio_addr, 1);                                                         \
+    } else {                                                                                            \
+      *reinterpret_cast<volatile u8*>(base + _mmio_addr + REX_PHYS_HOST_OFFSET(_mmio_addr)) = (val);    \
+    }                                                                                                   \
+  } while (0)
+
+#define REX_MM_STORE_U16(addr, val)                                                                     \
+  do {                                                                                                  \
+    u32 _mmio_addr = (addr);                                                                            \
+    if (rex::ppc::IsMMIOBlockAddress(_mmio_addr)) {                                                          \
+      rex::ppc::MMIONarrowStore(_mmio_addr, 2);                                                         \
+    } else {                                                                                            \
+      *reinterpret_cast<volatile u16*>(base + _mmio_addr + REX_PHYS_HOST_OFFSET(_mmio_addr)) =          \
+          __builtin_bswap16(val);                                                                       \
+    }                                                                                                   \
+  } while (0)
+
+#define REX_MM_STORE_U32(addr, val)                                                                     \
+  do {                                                                                                  \
+    u32 _mmio_addr = (addr);                                                                            \
+    if (rex::ppc::IsMMIOBlockAddress(_mmio_addr)) {                                                          \
+      rex::ppc::MMIOStore32(_mmio_addr, static_cast<u32>(val));                                         \
+    } else {                                                                                            \
+      *reinterpret_cast<volatile u32*>(base + _mmio_addr + REX_PHYS_HOST_OFFSET(_mmio_addr)) =          \
+          __builtin_bswap32(val);                                                                       \
+    }                                                                                                   \
+  } while (0)
+
+#define REX_MM_STORE_U64(addr, val)                                                                     \
+  do {                                                                                                  \
+    u32 _mmio_addr = (addr);                                                                            \
+    if (rex::ppc::IsMMIOBlockAddress(_mmio_addr)) {                                                          \
+      u64 _mmio_value = static_cast<u64>(val);                                                          \
+      rex::ppc::MMIOStore32(_mmio_addr, static_cast<u32>(_mmio_value >> 32));                           \
+      rex::ppc::MMIOStore32(_mmio_addr + 4, static_cast<u32>(_mmio_value));                             \
+    } else {                                                                                            \
+      *reinterpret_cast<volatile u64*>(base + _mmio_addr + REX_PHYS_HOST_OFFSET(_mmio_addr)) =          \
+          __builtin_bswap64(val);                                                                       \
+    }                                                                                                   \
+  } while (0)
+
+#define REX_MM_LOAD_U8(addr)                                                                            \
+  ({                                                                                                    \
+    u32 _mmio_addr = (addr);                                                                            \
+    rex::ppc::IsMMIOBlockAddress(_mmio_addr)                                                                 \
+        ? rex::ppc::MMIOLoad8(_mmio_addr)                                                               \
+        : *reinterpret_cast<volatile u8*>(base + _mmio_addr + REX_PHYS_HOST_OFFSET(_mmio_addr));        \
+  })
+
+#define REX_MM_LOAD_U16(addr)                                                                           \
+  ({                                                                                                    \
+    u32 _mmio_addr = (addr);                                                                            \
+    rex::ppc::IsMMIOBlockAddress(_mmio_addr)                                                                 \
+        ? rex::ppc::MMIOLoad16(_mmio_addr)                                                              \
+        : __builtin_bswap16(                                                                            \
+              *reinterpret_cast<volatile u16*>(base + _mmio_addr + REX_PHYS_HOST_OFFSET(_mmio_addr)));  \
+  })
+
+#define REX_MM_LOAD_U32(addr)                                                                           \
+  ({                                                                                                    \
+    u32 _mmio_addr = (addr);                                                                            \
+    rex::ppc::IsMMIOBlockAddress(_mmio_addr)                                                                 \
+        ? rex::ppc::MMIOLoad32(_mmio_addr)                                                              \
+        : __builtin_bswap32(                                                                            \
+              *reinterpret_cast<volatile u32*>(base + _mmio_addr + REX_PHYS_HOST_OFFSET(_mmio_addr)));  \
+  })
+
+#define REX_MM_LOAD_U64(addr)                                                                           \
+  ({                                                                                                    \
+    u32 _mmio_addr = (addr);                                                                            \
+    u64 _mmio_value;                                                                                    \
+    if (rex::ppc::IsMMIOBlockAddress(_mmio_addr)) {                                                          \
+      u64 _mmio_high = rex::ppc::MMIOLoad32(_mmio_addr);                                                \
+      _mmio_value = (_mmio_high << 32) | rex::ppc::MMIOLoad32(_mmio_addr + 4);                          \
+    } else {                                                                                            \
+      _mmio_value = __builtin_bswap64(                                                                  \
+          *reinterpret_cast<volatile u64*>(base + _mmio_addr + REX_PHYS_HOST_OFFSET(_mmio_addr)));      \
+    }                                                                                                   \
+    _mmio_value;                                                                                        \
+  })
+"""
+
+# Packing limits of the 2:10:10:10 vector pack, which 0.9 defined in
+# rex/ppc/context.h and the recompiled code uses by name.
+PACK_CONSTANTS = """
+constexpr float kPack2101010_Min10 = std::bit_cast<float>(0x403FFE01u);
+constexpr float kPack2101010_Max10 = std::bit_cast<float>(0x404001FFu);
+constexpr float kPack2101010_Min2 = std::bit_cast<float>(0x40400000u);
+constexpr float kPack2101010_Max2 = std::bit_cast<float>(0x40400003u);
+"""
+
 BRIDGE = """
 //=============================================================================
 // ReXGlue 0.9 -> 0.16 (recompiled code generated by the 0.9 codegen)
 //=============================================================================
 
+""" + PACK_CONSTANTS + """
 namespace rex::ppc {
 """ + COMPAT_FUNCS + """
 }  // namespace rex::ppc
@@ -259,6 +365,13 @@ def adapt_header(text: str) -> str:
                   "(*(PPCFunc**)(x + REX_FUNCTION_TABLE_BASE +", text, count=1)
     text = text.replace("rex::runtime::ResolveIndirectFunction(", "rex::ppc::ResolveFunction(")
     text = text.replace("rex::chrono::Clock::QueryGuestTickCount()", "rex::Clock::QueryGuestTickCount()")
+    # The physical offset of the 0xE0000000 view follows the 0.16 option.
+    text = text.replace("#if REX_PLATFORM_WIN32 || REX_PLATFORM_MAC\n#define REX_PHYS_HOST_OFFSET",
+                        "#if REX_PHYSICAL_OFFSET_IN_CODE\n#define REX_PHYS_HOST_OFFSET", 1)
+    mmio = re.search(r"#define REX_IS_MMIO_ADDR\(addr\).*?\n#define REX_MM_LOAD_U64\(addr\).*?REX_PHYS_HOST_OFFSET\(addr\)\)\)\)\n", text, re.S)
+    if not mmio:
+        raise SystemExit("gta4_init.h: the 0.9 MMIO block was not found")
+    text = text[:mmio.start()] + MMIO_016 + text[mmio.end():]
     # The bridge goes at the end: after every SDK and standard header, and
     # outside the header's conditional sections.
     return MARK + "\n" + text.rstrip("\n") + "\n" + BRIDGE
