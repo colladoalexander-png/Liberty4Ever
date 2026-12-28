@@ -55,6 +55,13 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
 
 - A texture that stays unavailable used to log an error on every draw: the December 28 session logged about 15,000 of them in two minutes (the same 4 textures), and the log rotation then dropped minutes 3 to 17 of the session. Now each texture logs its first 3 failures, then a running total every 2,000. The cause of those 4 textures is still under investigation.
 
+**ReXGlue 0.16.1 upgrade started** (December 28, 2026, branch `rexglue-0.16`)
+
+- The runtime the port is built on (ReXGlue SDK) is still **0.9.0** from July; upstream is at **0.16.1** (December 26). Between them the SDK was reorganized (about 2,000 files) and gained thread fixes that matter for heat and CPU use, GPU fixes and official Android ARM64 support.
+- Work happens on the branch `rexglue-0.16`, so `main` keeps the current working port. Plan, measurements and file lists: `docs/REXGLUE_UPGRADE.md` and `docs/rexglue-upgrade/`.
+- Phase 1: ReXGlue 0.16.1 is vendored unmodified in `glue/rexglue-0.16` (its third-party sources are submodules pinned to the commits v0.16.1 uses; the 131 MB of Windows PowerPC binutils it ships for its own tests are left out). A new workflow, **ReXGlue 0.16 build**, compiles it for Android ARM64 on every push to the branch.
+- No phone tests are needed until the new build runs; then one test with a 10-minute report.
+
 **Thermal Guard acts when the phone limits the GPU** (December 28, 2026)
 
 - **What the tests showed:** on the Galaxy S24 Ultra, Samsung caps the GPU at its lowest level (1000 → 366 MHz) and the big CPU cores at about 1.5–1.8 GHz within **about 1.5 minutes**, with the GPU at only 56–59 °C, while Android still reports no or light thermal status. The frame rate then falls from 30 to about 20 FPS. Thermal Guard only reacted to Android's "severe" status or a 10-second forecast of 95 %, which never came in a 10-minute session, so it never lowered anything.

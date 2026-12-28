@@ -157,3 +157,62 @@
 [submodule "glue/rexglue-sdk-main/thirdparty/tracy"]
 	path = glue/rexglue-sdk-main/thirdparty/tracy
 	url = https://github.com/wolfpld/tracy.git
+[submodule "glue/rexglue-0.16/thirdparty/FFmpeg"]
+	path = glue/rexglue-0.16/thirdparty/FFmpeg
+	url = https://github.com/wmarti/FFmpeg.git
+	branch = xenia-ffmpeg-canary-full
+[submodule "glue/rexglue-0.16/thirdparty/Vulkan-Headers"]
+	path = glue/rexglue-0.16/thirdparty/Vulkan-Headers
+	url = https://github.com/KhronosGroup/Vulkan-Headers.git
+[submodule "glue/rexglue-0.16/thirdparty/VulkanMemoryAllocator"]
+	path = glue/rexglue-0.16/thirdparty/VulkanMemoryAllocator
+	url = https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator.git
+[submodule "glue/rexglue-0.16/thirdparty/catch2"]
+	path = glue/rexglue-0.16/thirdparty/catch2
+	url = https://github.com/catchorg/Catch2.git
+[submodule "glue/rexglue-0.16/thirdparty/cli11"]
+	path = glue/rexglue-0.16/thirdparty/cli11
+	url = https://github.com/CLIUtils/CLI11
+[submodule "glue/rexglue-0.16/thirdparty/excrypt"]
+	path = glue/rexglue-0.16/thirdparty/excrypt
+	url = https://github.com/emoose/ExCrypt.git
+[submodule "glue/rexglue-0.16/thirdparty/glslang"]
+	path = glue/rexglue-0.16/thirdparty/glslang
+	url = https://github.com/KhronosGroup/glslang.git
+[submodule "glue/rexglue-0.16/thirdparty/imgui"]
+	path = glue/rexglue-0.16/thirdparty/imgui
+	url = https://github.com/ocornut/imgui.git
+[submodule "glue/rexglue-0.16/thirdparty/inja"]
+	path = glue/rexglue-0.16/thirdparty/inja
+	url = https://github.com/pantor/inja.git
+[submodule "glue/rexglue-0.16/thirdparty/libmspack"]
+	path = glue/rexglue-0.16/thirdparty/libmspack
+	url = https://github.com/kyz/libmspack.git
+[submodule "glue/rexglue-0.16/thirdparty/sdl3"]
+	path = glue/rexglue-0.16/thirdparty/sdl3
+	url = https://github.com/libsdl-org/SDL
+	branch = release-3.4.x
+[submodule "glue/rexglue-0.16/thirdparty/simde"]
+	path = glue/rexglue-0.16/thirdparty/simde
+	url = https://github.com/simd-everywhere/simde.git
+[submodule "glue/rexglue-0.16/thirdparty/smol-v"]
+	path = glue/rexglue-0.16/thirdparty/smol-v
+	url = https://github.com/aras-p/smol-v.git
+[submodule "glue/rexglue-0.16/thirdparty/spdlog"]
+	path = glue/rexglue-0.16/thirdparty/spdlog
+	url = https://github.com/gabime/spdlog.git
+[submodule "glue/rexglue-0.16/thirdparty/tlsf"]
+	path = glue/rexglue-0.16/thirdparty/tlsf
+	url = https://github.com/mattconte/tlsf.git
+[submodule "glue/rexglue-0.16/thirdparty/tomlplusplus"]
+	path = glue/rexglue-0.16/thirdparty/tomlplusplus
+	url = https://github.com/marzer/tomlplusplus.git
+[submodule "glue/rexglue-0.16/thirdparty/tracy"]
+	path = glue/rexglue-0.16/thirdparty/tracy
+	url = https://github.com/wolfpld/tracy.git
+[submodule "glue/rexglue-0.16/thirdparty/xxHash"]
+	path = glue/rexglue-0.16/thirdparty/xxHash
+	url = https://github.com/Cyan4973/xxHash.git
+[submodule "glue/rexglue-0.16/thirdparty/zstd"]
+	path = glue/rexglue-0.16/thirdparty/zstd
+	url = https://github.com/facebook/zstd.git

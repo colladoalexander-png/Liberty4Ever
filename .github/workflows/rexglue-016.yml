@@ -1,0 +1,100 @@
+# ReXGlue 0.16.1 upgrade (branch rexglue-0.16, docs/REXGLUE_UPGRADE.md).
+# Builds the vendored SDK in glue/rexglue-0.16 for Android ARM64 the way its
+# own Android page describes (cmake --preset android-arm64, then install), so
+# each upgrade phase is checked to compile on GitHub before the next one.
+# Nothing here signs or ships an APK.
+name: ReXGlue 0.16 build
+
+on:
+  push:
+    branches: [rexglue-0.16]
+    paths:
+      - 'glue/rexglue-0.16/**'
+      - '.github/workflows/rexglue-016.yml'
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Android API level of the SDK build
+        type: choice
+        options: ['29', '34']
+        default: '29'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rexglue-016-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sdk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      NDK_VERSION: 29.0.14206865
+      SDK_DIR: glue/rexglue-0.16
+      ANDROID_API: ${{ inputs.platform || '29' }}
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/node_modules /opt/ghc /usr/local/.ghcup \
+            /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v5
+
+      - name: Fetch the SDK's pinned third-party sources
+        run: |
+          git submodule sync -- "$SDK_DIR/thirdparty"
+          # FFmpeg is large: shallow; the rest at depth 1 as well.
+          git -c protocol.version=2 submodule update --init --depth 1 --jobs 4 -- \
+            $(git config -f .gitmodules --get-regexp '^submodule\.glue/rexglue-0\.16/.*\.path$' | awk '{print $2}')
+          # SDL3 and others carry nested submodules the SDK does not build; skip them.
+          du -sh "$SDK_DIR/thirdparty"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK packages
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKM=$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)
+          yes | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SDKM" --sdk_root="$SDK" 'platforms;android-34' 'platforms;android-35' 'build-tools;35.0.0' "ndk;${NDK_VERSION}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$SDK/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Install host tools (Clang 20, CMake, Ninja)
+        run: |
+          wget -q https://apt.llvm.org/llvm.sh && chmod +x llvm.sh && sudo ./llvm.sh 20
+          sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-20 200
+          sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-20 200
+          sudo apt-get install -y --no-install-recommends zip
+          python3 -m pip install --break-system-packages 'cmake==3.31.6' 'ninja==1.13.0'
+          clang++ --version && cmake --version && ninja --version
+
+      - name: Configure (android-arm64)
+        working-directory: ${{ env.SDK_DIR }}
+        run: |
+          cmake --preset android-arm64 -DANDROID_PLATFORM="android-${ANDROID_API}" 2>&1 | tee "$RUNNER_TEMP/configure.log"
+
+      - name: Build and install the SDK
+        working-directory: ${{ env.SDK_DIR }}
+        run: |
+          cmake --build out/build/android-arm64 --config Release --target install --parallel 4 2>&1 \
+            | tee "$RUNNER_TEMP/build.log" | grep -E "error|warning: unused|Building the rexglue tool|Install" | head -400
+          test "${PIPESTATUS[0]}" = 0
+
+      - name: Show first errors
+        if: failure()
+        run: grep -n -m 60 -E "error[: ]|FAILED" "$RUNNER_TEMP"/*.log || true
+
+      - name: Keep logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rexglue-016-logs-api${{ env.ANDROID_API }}
+          path: ${{ runner.temp }}/*.log
+          retention-days: 7
