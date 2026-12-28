@@ -16,7 +16,12 @@
 #include <cstddef>
 #include <cstring>
 #include <memory>
+#include <mutex>
+#include <string>
 #include <vector>
+#if defined(__ANDROID__) || defined(__linux__)
+#include <pthread.h>
+#endif
 
 #include <rex/chrono.h>
 #include <rex/kernel/types/status.h>
@@ -30,6 +35,7 @@
 #include <rex/kernel/object/object_table.h>
 #include <rex/types.h>
 #include <rex/kernel/title_runtime.h>
+#include <rex/kernel/xboxkrnl/yield_stats.h>
 #include <rex/kernel/function_dispatcher.h>
 #include <rex/kernel/thread_state.h>
 #include <rex/kernel/object/module_object.h>
@@ -360,7 +366,71 @@ u32 KeDelayExecutionThread_entry(u32 processor_mode, u32 alertable, MappedU64 in
   return result;
 }
 
+namespace {
+// Liberty4Ever: per-thread yield and spin counts for TakeYieldCountSummary. A
+// thread's counter is created on its first yield and kept for the process
+// lifetime (threads that yield are few), so the summary never races an exit.
+struct YieldCounter {
+  std::atomic<u64> yields{0};
+  std::atomic<u64> spins{0};
+  u64 reported_yields = 0;
+  u64 reported_spins = 0;
+  char name[16] = "?";
+};
+
+std::mutex g_yield_counters_mutex;
+std::vector<YieldCounter*> g_yield_counters;
+
+YieldCounter& CurrentYieldCounter() {
+  thread_local YieldCounter* counter = [] {
+    auto* created = new YieldCounter();
+#if defined(__ANDROID__) || defined(__linux__)
+    pthread_getname_np(pthread_self(), created->name, sizeof(created->name));
+#endif
+    std::lock_guard lock(g_yield_counters_mutex);
+    g_yield_counters.push_back(created);
+    return created;
+  }();
+  return *counter;
+}
+}  // namespace
+
+std::string TakeYieldCountSummary(size_t max_threads) {
+  struct Delta {
+    const char* name;
+    u64 yields;
+    u64 spins;
+  };
+  std::vector<Delta> deltas;
+  {
+    std::lock_guard lock(g_yield_counters_mutex);
+    for (YieldCounter* counter : g_yield_counters) {
+      const u64 yields = counter->yields.load(std::memory_order_relaxed);
+      const u64 spins = counter->spins.load(std::memory_order_relaxed);
+      Delta delta{counter->name, yields - counter->reported_yields, spins - counter->reported_spins};
+      counter->reported_yields = yields;
+      counter->reported_spins = spins;
+      if (delta.yields || delta.spins) {
+        deltas.push_back(delta);
+      }
+    }
+  }
+  std::ranges::sort(deltas, [](const Delta& a, const Delta& b) {
+    return a.yields + a.spins > b.yields + b.spins;
+  });
+  std::string summary;
+  for (size_t i = 0; i < deltas.size() && i < max_threads; ++i) {
+    if (!summary.empty()) {
+      summary += ' ';
+    }
+    summary += deltas[i].name;
+    summary += '=' + std::to_string(deltas[i].yields) + '/' + std::to_string(deltas[i].spins);
+  }
+  return summary;
+}
+
 u32 NtYieldExecution_entry() {
+  CurrentYieldCounter().yields.fetch_add(1, std::memory_order_relaxed);
   KernelThread::CheckStop();
   KernelThread::WriteKernelTime();
   rex::platform::MaybeYield();
@@ -1058,13 +1128,32 @@ static u32 AcquireSpinLock(kernel::GuestAddressSpace& memory, PPCContext* ctx, X
   u32 old_irql = change_irql ? KfRaiseIrql(memory, ctx, kIRQLDispatch) : 0;
   const u32 pcr_addr = static_cast<u32>(ctx->r13.u64);
   REX_ASSERT(lock->owner_pcr.Load(std::memory_order_relaxed) != pcr_addr);
+  // Liberty4Ever: guest spinlocks guard a few dozen instructions and the owner
+  // runs on another core, so watching the lock word for a while usually gets
+  // it without a trip through the scheduler (sched_yield costs microseconds
+  // and can hand the core to an unrelated thread). Past the budget the owner
+  // was most likely preempted, so give the core up as before.
+  constexpr u32 kSpinRounds = 64;
+  u32 rounds = 0;
   for (u32 expected = 0;
        !lock->owner_pcr.CompareExchange(expected, pcr_addr, std::memory_order_acquire);
        expected = 0) {
     if (stoppable && KernelThread::IsStopPending()) {
       throw rex::ThreadStop{};
     }
-    rex::platform::MaybeYield();
+    CurrentYieldCounter().spins.fetch_add(1, std::memory_order_relaxed);
+    if (rounds < kSpinRounds) {
+      ++rounds;
+      for (int i = 0; i < 32 && lock->owner_pcr.Load(std::memory_order_relaxed) != 0; ++i) {
+#if defined(__aarch64__)
+        __asm__ __volatile__("yield");
+#elif defined(__x86_64__) || defined(_M_X64)
+        __builtin_ia32_pause();
+#endif
+      }
+    } else {
+      rex::platform::MaybeYield();
+    }
   }
   return old_irql;
 }
