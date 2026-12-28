@@ -35,6 +35,38 @@ The generated files define their own macros (`REX_LOAD_U32`, `REX_FUNC_PROLOGUE`
 - **Phase 1 — done, December 28.** 0.16.1 vendored and compiling for Android ARM64 at API 29 on GitHub (`ReXGlue 0.16 build`, job `sdk`); Android 10 fixes so far: `backtrace()` (crash handler) and `renameat2()` (file moves), plus `REXGLUE_SKIP_HOST_TOOL`. The generated game code compiles against 0.16 through `tools/rexglue016/adapt_generated.py` (job `generated-code`, all 91 files).
 - **Phase 2 — next.** Our core changes on 0.9 to carry over: 71 files, about 7,900 lines (kernel/XAM, threads, memory, files, settings). Notable: the multi-object wait that sleeps instead of polling (`threading_posix.cpp`), Bionic without robust mutexes, the Android audio and thread fixes.
 
+## Phase 2 file by file (core)
+
+| 0.9 file (port's change) | Decision | 0.16 place |
+|---|---|---|
+| `core/threading_posix.cpp` — multi-wait without polling, no robust mutexes on Android | **in 0.16** (waiter registration and signal handoff) | `base/threading_posix.cpp` |
+| `core/threading_posix.cpp` — no SCHED_FIFO on Android | **carried over** | `base/threading_posix.cpp` |
+| `core/memory_posix.cpp` — NOREPLACE fallback, no `/proc/self/maps` per commit | **in 0.16** | `base/memory_posix.cpp`, `memory_posix.h` |
+| `core/memory_posix.cpp` — memfd when ashmem refuses 4.5 GB (Samsung Android 17) | **carried over** | `base/memory_posix.cpp` |
+| `core/exception_handler_posix.cpp` — forward foreign faults to debuggerd | **in 0.16** (`ForwardUnclaimed`) | `base/exception_handler_posix.cpp` |
+| `core/clock_posix.cpp`, `core/fiber_posix.cpp`, `thread/fiber.h` | macOS only, skipped | — |
+| `core/filesystem_posix.cpp` — executable path via `dladdr`; content URIs | **in 0.16** (Android support, content URIs) | `base/` |
+| `core/filesystem.cpp` — `REX_RESOURCES_DIR` | phase 5 (app resources) | — |
+| `core/logging.cpp` — logcat sink, diagnostics policy | phase 4 | — |
+| `core/cvar.cpp` — launch-only and persisted values | phase 5 (0.16 settings registry; `SetLaunchOnlyFlag` for Compatibility mode) | `base/settings` |
+| `core/socket_posix.cpp`, `system/xsocket.cpp`, `kernel/xam/xam_net.cpp`, `apps/xlivebase_app.cpp`, `xam_msg.cpp`, `xam_voice.cpp` — LAN/community multiplayer, WinSock errors | later (network), after the game runs | `base/`, `xam/` |
+| `kernel/crt/memory.cpp`, `crt/string.cpp` — 32-bit guest sizes | **in 0.16** (`u32` sizes in the shims) | `kernel/shim/` |
+| `kernel/xboxkrnl/xboxkrnl_threading.cpp` — spin before yield, yield counters | **carried over** | same, + `rex/kernel/xboxkrnl/yield_stats.h` |
+| `kernel/xboxkrnl/xboxkrnl_threading.cpp`, `system/xthread.cpp` — priorities to nice | not carried (never active: `ignore_thread_priorities` on) | — |
+| `system/xthread.cpp` — thread start log line | phase 4 | — |
+| `system/lzx.cpp` + libmspack patch — streaming XMem LZX decoder | **carried over** | `filesystem/lzx_persistent.cpp`, `rex/filesystem/lzx_persistent.h` |
+| `system/xfile.cpp`, `xfile.h` — position rules, destination checks, scatter offset 0 | **carried over** | `kernel/object/file_object.cpp` |
+| `kernel/xboxkrnl/xboxkrnl_io.cpp` — no-offset reads use the current position, APC before event | **in 0.16** | same |
+| `kernel/xboxkrnl/xboxkrnl_io.cpp` — per-request event replaces the file event; quiet optional cache probes; read telemetry | event: 0.16 behaviour kept; logging/telemetry: phase 4 | — |
+| `system/xam/content_manager.cpp`, `user_profile.cpp`, `xam_user.cpp`, `xam_content*.cpp` — saved-game and marketplace roots, XUID profile folders, legacy folder migration, marketplace allowlist | phase 5: the app must point 0.16 at the same folders so existing saves and settings are found | `xam/` |
+| `system/kernel_state.cpp`, `kernel_state.h` — bound host worker for blocking work (arbitration HTTP) | later (network) | — |
+| `system/runtime.cpp` — data-file mods, update mount, saved-game root, transition diagnostics | phase 5 (0.16 VFS overlays and layered mounts) | `app/` |
+| `system/xmemory.cpp`, `xmemory.h` — heap locks and access epoch for the renderer | phase 3 | `kernel/memory.cpp` |
+| `kernel/xam/apps/xgi_app.cpp` — GTA IV's 0x10-byte request size | to check against 0.16 (next) | `xam/app/` |
+| `system/achievement_manager.cpp` — secret flag, remote unlock import, launcher snapshot | phase 5 | `xam/achievement_manager.cpp` |
+| `filesystem/devices/*`, `virtual_file_system.cpp` — SVOD cycle checks, journaled overlays, path resolution | to check against 0.16's rewritten filesystem (next) | `filesystem/` |
+| `system/gpu_plugin_loader.cpp`, `interfaces/graphics.h` — native renderer bridge | phase 3 | `gpu/` |
+
 ## Phases
 
 1. **Base** — vendor 0.16.1, build it for Android ARM64 on GitHub (`.github/workflows/rexglue-016.yml`), keep Android 10 (API 29) if the SDK allows it, and add the compatibility layer for the generated code.
