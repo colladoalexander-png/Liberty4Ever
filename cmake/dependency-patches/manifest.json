@@ -278,6 +278,25 @@
           "after_sha256": "993aa2964aa8ba700de5784558b064ed82e13ccaa736b0a7b85d032a07698ff2"
         }
       ]
+    },
+    {
+      "name": "libmspack-xmem-016",
+      "path": "glue/rexglue-0.16/thirdparty/libmspack",
+      "base_revision": "305907723a4e7ab2018e58040059ffb5e77db837",
+      "patch": "libmspack-xmem-block-padding.patch",
+      "sha256": "269f17014c3e71b98b4da3888bdce7a6f8ea7b08ccc5a2c9e036641fc4d41cd5",
+      "files": [
+        {
+          "path": "libmspack/mspack/lzx.h",
+          "before_sha256": "22b1ffa9ddc15aa5fac95d4f4f0c60486f590e55636a17ab94f3ad1b770f907f",
+          "after_sha256": "91b6277a38e4ece4dd4643cfa8f27778c6ddad486e9d2e05e9050f1039732391"
+        },
+        {
+          "path": "libmspack/mspack/lzxd.c",
+          "before_sha256": "622183f03bac71a12327bc9f036395dcb5c3b7c6cc7d766785de24ac1354256a",
+          "after_sha256": "993aa2964aa8ba700de5784558b064ed82e13ccaa736b0a7b85d032a07698ff2"
+        }
+      ]
     }
   ],
   "legacy_manifests": [

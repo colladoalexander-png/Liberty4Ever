@@ -52,6 +52,8 @@ jobs:
             $(git config -f .gitmodules --get-regexp '^submodule\.glue/rexglue-0\.16/.*\.path$' | awk '{print $2}')
           # SDL3 and others carry nested submodules the SDK does not build; skip them.
           du -sh "$SDK_DIR/thirdparty"
+          # Reviewed patch the port's streaming LZX decoder needs (XMem raw blocks are not padded).
+          git -C "$SDK_DIR/thirdparty/libmspack" apply "$GITHUB_WORKSPACE/cmake/dependency-patches/libmspack-xmem-block-padding.patch"
 
       - uses: actions/setup-java@v5
         with:

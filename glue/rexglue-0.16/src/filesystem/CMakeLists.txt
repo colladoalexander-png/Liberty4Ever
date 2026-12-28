@@ -6,6 +6,7 @@ add_library(
   gdfx.cpp
   host_layer.cpp
   lzx.cpp
+  lzx_persistent.cpp
   node.cpp
   node_file.cpp
   memory_layer.cpp

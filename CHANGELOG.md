@@ -69,6 +69,8 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
   - Carried over: guest thread priorities are not requested from Android (apps may not use real-time scheduling, so every request failed and logged a warning), and the **memfd fallback for the 4.5 GB guest memory** when Android refuses so large a shared-memory region, as a Samsung Android 17 build did ("Unable to reserve the 4gb guest address space"); `LIBERTY_FORCE_MEMFD=1` still skips straight to it.
   - Carried over: **guest spinlocks watch the lock word for a while before giving up the core** (64 rounds of 32 checks, as in the 0.9 port), instead of calling the scheduler on the first miss; and the per-thread yield and spin counts that the thermal log prints every 5 s (`yields/spins-5s=`), now declared in `rex/kernel/xboxkrnl/yield_stats.h`.
   - Not carried over: mapping guest thread priorities to Android "nice" values. It only ran with `ignore_thread_priorities` off, which no build used (0.16 keeps it on by default too), so behaviour is unchanged.
+  - Carried over: **the streaming LZX decoder** that replaces GTA IV's own decompressor for game resources (`rex/filesystem/lzx_persistent.h`, unchanged), and the reviewed libmspack patch it needs (Xbox XMem raw blocks are not padded), now also registered for the 0.16 copy of libmspack and applied by the 0.16 workflow.
+  - Already in 0.16: the guest `memcpy`/`memset` family takes a 32-bit size (the port had fixed a crash where the upper half of a 64-bit register reached `memset`).
   - Left for phase 4 (diagnostics): the log lines sent to logcat, which the in-app reports read.
 - No phone tests are needed until the new build runs; then one test with a 10-minute report.
 
