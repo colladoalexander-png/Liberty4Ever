@@ -278,7 +278,7 @@ void liberty_gta4_native_initialize_shader_storage(const char* cache_root, uint3
   Gta4NativeGraphicsSystem* graphics = g_active_renderer.load(std::memory_order_acquire);
   if (graphics && cache_root) {
     graphics->InitializeShaderStorage(
-        std::filesystem::path(reinterpret_cast<const char8_t*>(cache_root)), title_id, blocking);
+        std::filesystem::path(cache_root), title_id, blocking);  // UTF-8 on Android
   }
 }
 
