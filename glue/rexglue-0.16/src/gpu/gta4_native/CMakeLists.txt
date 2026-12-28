@@ -118,6 +118,8 @@ target_include_directories(
 )
 target_compile_definitions(liberty-runtime09 PUBLIC FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL)
 target_compile_options(liberty-runtime09 PRIVATE -w)
+# rexbase: the host allocator forwarders every SDK binary carries.
+target_link_libraries(liberty-runtime09 PRIVATE rexbase)
 if (ANDROID)
   target_link_libraries(liberty-runtime09 PRIVATE log)
 endif ()
