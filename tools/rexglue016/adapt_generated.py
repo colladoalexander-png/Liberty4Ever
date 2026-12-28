@@ -292,6 +292,25 @@ constexpr float kPack2101010_Max2 = std::bit_cast<float>(0x40400003u);
 """
 
 BRIDGE = """
+// 0.16 renamed the CRT replacements (0.9 rexcrt_*) to shims (rexshim_*).
+#define rexcrt__stricmp rexshim__stricmp
+#define rexcrt_memcpy rexshim_memcpy
+#define rexcrt_memmove rexshim_memmove
+#define rexcrt_memset rexshim_memset
+#define rexcrt_strchr rexshim_strchr
+#define rexcrt_strncmp rexshim_strncmp
+#define rexcrt_strncpy rexshim_strncpy
+#define rexcrt_strrchr rexshim_strrchr
+#define rexcrt_strstr rexshim_strstr
+REX_EXTERN(rexshim__stricmp);
+REX_EXTERN(rexshim_memcpy);
+REX_EXTERN(rexshim_memmove);
+REX_EXTERN(rexshim_memset);
+REX_EXTERN(rexshim_strchr);
+REX_EXTERN(rexshim_strncmp);
+REX_EXTERN(rexshim_strncpy);
+REX_EXTERN(rexshim_strrchr);
+REX_EXTERN(rexshim_strstr);
 namespace rex::kernel {
 class RecompiledModule;
 }  // namespace rex::kernel

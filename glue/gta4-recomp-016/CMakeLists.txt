@@ -63,7 +63,11 @@ rexglue_apply_target_settings(gta4-recompiled)
 # ---------------------------------------------------------------------------
 # The app.
 # ---------------------------------------------------------------------------
-set(GTA4_APP_SOURCES src/gta4_app016.cpp)
+set(GTA4_APP_SOURCES src/gta4_app016.cpp src/gta4_settings016.cpp)
+# The game's hooks, ported from gta4-recomp/src one area at a time.
+if (ANDROID)
+  list(APPEND GTA4_APP_SOURCES src/android/stale_object_guard016.cpp)
+endif ()
 if (ANDROID)
   add_library(liberty4ever SHARED ${GTA4_APP_SOURCES})
   set_target_properties(liberty4ever PROPERTIES OUTPUT_NAME main)
@@ -72,6 +76,9 @@ else ()
 endif ()
 target_include_directories(liberty4ever PRIVATE "${GTA4_GENERATED}" src)
 target_link_libraries(liberty4ever PRIVATE gta4-recompiled rex::sdk)
+if (ANDROID)
+  target_link_libraries(liberty4ever PRIVATE log android)
+endif ()
 rexglue_apply_target_settings(liberty4ever)
 rexglue_link_host_allocator(liberty4ever)
 # The driver module is loaded by name at run time; build it with the app.

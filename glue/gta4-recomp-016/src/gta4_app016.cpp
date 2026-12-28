@@ -13,6 +13,7 @@
 #include <rex/settings_registry.h>
 
 #include "gta4_init.h"
+#include "gta4_settings016.h"
 
 namespace {
 
@@ -23,6 +24,7 @@ class Gta4App final : public rex::app::TitleApp {
  protected:
   [[nodiscard]] rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {
     REX_TRY_VOID(TitleApp::OnConfigure(settings));
+    REX_TRY_VOID(settings.Register(liberty::Gta4Settings::Get()));
     // The port's renderer (module rexgpu-xenos-gta4-native) draws the game.
     // At the title layer, so the config file and the command line still win.
     if (auto driver = settings.Find("gpu.driver")) {
