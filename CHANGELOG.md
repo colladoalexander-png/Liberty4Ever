@@ -45,6 +45,16 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
 - With the 30 FPS cap, the game surface now asks the screen for **60 Hz** (the smallest supported multiple of at least twice the cap) instead of 30 Hz. On phones whose screen could drop to 30 Hz (LTPO/VRR, like the Galaxy S24 Ultra), a frame that took a little more than 33 ms waited a whole extra refresh and was shown at 66 ms, so the game fell to **15 FPS**: a December 22 report spent about 40 seconds there. Now a late frame is shown at 50 ms. The cap itself does not change. The display line in the log now also reports the surface rate.
 - **"Lower display refresh"** (also turned on by **Balanced settings**) asked the screen for the lowest rate that matched the cap, which is exactly 30 Hz for 30 FPS, and that window request overruled the 60 Hz surface request: the December 22 test reports still showed late frames at 67 ms. With a cap of 30 FPS or less it now picks the lowest matching rate of **at least twice the cap** (60 Hz for 30 FPS) when the phone has one. The setting's description says so.
 
+**Sun shadows: no more flicker** (December 28, 2026)
+
+- **Bug (introduced in v1.4):** the Medium and High presets redrew the sun shadow map only every 3 and every 2 frames. GTA IV's shadow map follows the camera, so a map kept for a few frames no longer lines up with the scene: in play the shadows **flickered** a lot (cutscenes, with a slow camera, looked fine), and the frames that did redraw them took longer than the others, which added frame-rate drops. Reported by the tester on December 28.
+- The every-N option is removed. **Sun shadows** is now a simple switch: **every frame** or **off**. Presets: Low and Medium **off**, High and Ultra **every frame**.
+- Saved settings are fixed once when the launcher opens: every 2 frames becomes every frame, every 3 or 4 frames becomes off. The same one-time step turns **Thermal Guard** on, because settings saved by an older preset kept it off even though every preset now turns it on.
+
+**Shorter error logs** (December 28, 2026)
+
+- A texture that stays unavailable used to log an error on every draw: the December 28 session logged about 15,000 of them in two minutes (the same 4 textures), and the log rotation then dropped minutes 3 to 17 of the session. Now each texture logs its first 3 failures, then a running total every 2,000. The cause of those 4 textures is still under investigation.
+
 **New shader pack** (December 26, 2026)
 
 - **Cause found:** the December 22 diagnostics showed that the shader code the game generates is **the same with Turnip 27.0.0-R4, 26.3.0-R6 and Vauzi v4.3**, but the old pack had been learned with an older build of the app (the v1.3 days), whose shader code no longer matched. That is why the game dropped every effect in it, even on the driver it was recorded with.
