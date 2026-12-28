@@ -62,7 +62,7 @@ target_include_directories(
 )
 target_compile_definitions(
   rexgpu-gta4-native-objects
-  PRIVATE VK_NO_PROTOTYPES FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL
+  PRIVATE VK_NO_PROTOTYPES FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL REXGLUE_BUILD_CONFIG="$<CONFIG>"
           GTA4_NATIVE_FONT_ASSET_ROOT="${REXGLUE_ROOT}/../../LibertyRecompLib/font_atlases"
 )
 # The port's 0.9 code is not held to 0.16's warning set while it is ported.

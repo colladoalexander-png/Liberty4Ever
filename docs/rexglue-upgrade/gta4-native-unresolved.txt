@@ -1,0 +1,131 @@
+FLAGS_gta4_anisotropic_filtering_storage_[abi:cxx11]()
+FLAGS_gta4_native_frames_in_flight_storage_()
+FLAGS_gta4_native_hdr_high_precision_storage_()
+FLAGS_gta4_native_light_overrides_storage_[abi:cxx11]()
+FLAGS_gta4_native_msaa_storage_[abi:cxx11]()
+FLAGS_gta4_native_output_dither_storage_()
+FLAGS_gta4_native_spatial_aa_storage_()
+FLAGS_gta4_native_vector_fonts_storage_()
+FLAGS_gta4_texture_filtering_storage_[abi:cxx11]()
+FLAGS_gta4_trace_vector_fonts_storage_()
+bool rex09::cvar::Query<bool>(std::basic_string_view<char, std::char_traits<char> >)
+double rex09::cvar::Query<double>(std::basic_string_view<char, std::char_traits<char> >)
+g_compressedSpirvCache
+g_shaderCacheEntries
+g_shaderCacheEntryCount
+g_shaderOverrideEntries
+g_shaderOverrideEntryCount
+g_spirvCacheCompressedSize
+g_spirvCacheDecompressedSize
+rex09::GetLoggerRaw(rex09::LogCategoryId)
+rex09::RegisterLogCategory(char const*)
+rex09::bit_scan_forward(unsigned int, unsigned int*)
+rex09::chrono::Clock::QueryHostTickCount()
+rex09::chrono::Clock::QueryHostTickFrequency()
+rex09::cvar::FlagRegistrar::apply_(std::function<void (rex09::cvar::FlagEntry&)>)
+rex09::cvar::GetFlagByName[abi:cxx11](std::basic_string_view<char, std::char_traits<char> >)
+rex09::cvar::GetFlagInfo(std::basic_string_view<char, std::char_traits<char> >)
+rex09::cvar::RegisterChangeCallback(std::basic_string_view<char, std::char_traits<char> >, std::function<void (std::basic_string_view<char, std::char_traits<char> >, std::basic_string_view<char, std::char_traits<char> >)>)
+rex09::cvar::RegisterFlag(rex09::cvar::FlagEntry)
+rex09::cvar::SetFlagByName(std::basic_string_view<char, std::char_traits<char> >, std::basic_string_view<char, std::char_traits<char> >)
+rex09::cvar::UnregisterFlag(std::basic_string_view<char, std::char_traits<char> >)
+rex09::diagnostics::IsConfigured()
+rex09::diagnostics::IsEnabled(rex09::diagnostics::Category)
+rex09::diagnostics::gpu_flight::Fail(std::basic_string_view<char, std::char_traits<char> >, int, unsigned long, unsigned long, unsigned long)
+rex09::diagnostics::gpu_flight::IsEnabled()
+rex09::diagnostics::gpu_flight::Record(std::basic_string_view<char, std::char_traits<char> >, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, int)
+rex09::diagnostics::gta4_transition::ActiveTransitionId()
+rex09::diagnostics::gta4_transition::IsEnabled()
+rex09::diagnostics::gta4_transition::NoteFirstIndexedDraw(unsigned int, unsigned int, unsigned int, unsigned long)
+rex09::diagnostics::gta4_transition::NotePresent(unsigned int, unsigned long)
+rex09::diagnostics::gta4_transition::Record(rex09::diagnostics::gta4_transition::EventSource, rex09::diagnostics::gta4_transition::EventType, unsigned int, unsigned int, unsigned int, unsigned char, unsigned long, unsigned long, unsigned long)
+rex09::filesystem::GetExecutableFolder[abi:cxx11]()
+rex09::filesystem::GetResourcesFolder[abi:cxx11]()
+rex09::filesystem::GetUserFolder[abi:cxx11]()
+rex09::graphics::FormatInfo::Get(unsigned int)
+rex09::graphics::TextureExtent::Calculate(rex09::graphics::FormatInfo const*, unsigned int, unsigned int, unsigned int, bool, bool)
+rex09::graphics::TextureInfo::GetMipExtent(unsigned int, bool) const
+rex09::graphics::TextureInfo::GetMipLocation(unsigned int, unsigned int*, unsigned int*, bool) const
+rex09::graphics::TextureInfo::GetMipSize(unsigned int, unsigned int*, unsigned int*) const
+rex09::graphics::TextureInfo::Prepare(rex09::graphics::xenos::xe_gpu_texture_fetch_t const&, rex09::graphics::TextureInfo*)
+rex09::graphics::gta4_native::ModernShaderDiagnostics::BeginFrame(bool, rex09::graphics::gta4_native::ModernShaderSettings, char const*)
+rex09::graphics::gta4_native::ModernShaderDiagnostics::Cloud(unsigned long, bool, unsigned int, unsigned int)
+rex09::graphics::gta4_native::ModernShaderDiagnostics::Dof(rex09::graphics::gta4_native::ModernDofTrace const&)
+rex09::graphics::gta4_native::ModernShaderDiagnostics::Draw(rex09::graphics::gta4_native::ModernDrawTrace const&)
+rex09::graphics::gta4_native::ModernShaderDiagnostics::Failure(std::basic_string_view<char, std::char_traits<char> >, unsigned long, unsigned int, unsigned int, unsigned long, unsigned long, std::basic_string_view<char, std::char_traits<char> >)
+rex09::graphics::gta4_native::ModernShaderDiagnostics::SkipPostFx(unsigned long, unsigned int, std::basic_string_view<char, std::char_traits<char> >, bool)
+rex09::graphics::gta4_native::ModernShaderDiagnostics::Sky(unsigned long, unsigned long, unsigned int, unsigned long, unsigned int)
+rex09::graphics::gta4_native::ModernShaderDiagnostics::Sun(unsigned long, rex09::graphics::gta4_native::SunShaftParameters const&, rex09::graphics::gta4_native::EnvironmentalDataV2 const*, bool, std::basic_string_view<char, std::char_traits<char> >)
+rex09::graphics::gta4_native::ModernShaderTraceEnabled()
+rex09::graphics::gta4_native::ReadModernShaderSettings()
+rex09::graphics::gta4_native::temporal::DlssFrameGenerator::Configure(rex09::graphics::gta4_native::temporal::Configuration const&, VkFormat, bool)
+rex09::graphics::gta4_native::temporal::DlssFrameGenerator::DlssFrameGenerator()
+rex09::graphics::gta4_native::temporal::DlssFrameGenerator::Encode(VkCommandBuffer_T*, rex09::graphics::gta4_native::temporal::FrameInput const&, rex09::graphics::gta4_native::temporal::DlssFrameGenerationInput const&)
+rex09::graphics::gta4_native::temporal::DlssFrameGenerator::Initialize(rex09::ui::vulkan::VulkanDevice const&)
+rex09::graphics::gta4_native::temporal::DlssFrameGenerator::OnDiscarded()
+rex09::graphics::gta4_native::temporal::DlssFrameGenerator::OnSubmitted(unsigned long)
+rex09::graphics::gta4_native::temporal::DlssFrameGenerator::Shutdown()
+rex09::graphics::gta4_native::temporal::DlssFrameGenerator::has_generated_frame() const
+rex09::graphics::gta4_native::temporal::DlssFrameGenerator::status[abi:cxx11]() const
+rex09::graphics::gta4_native::temporal::DlssFrameGenerator::~DlssFrameGenerator()
+rex09::graphics::gta4_native::temporal::DlssUpscaler::Configure(rex09::graphics::gta4_native::temporal::Configuration const&)
+rex09::graphics::gta4_native::temporal::DlssUpscaler::DlssUpscaler()
+rex09::graphics::gta4_native::temporal::DlssUpscaler::Encode(VkCommandBuffer_T*, rex09::graphics::gta4_native::temporal::FrameInput const&)
+rex09::graphics::gta4_native::temporal::DlssUpscaler::Initialize(rex09::ui::vulkan::VulkanDevice const&)
+rex09::graphics::gta4_native::temporal::DlssUpscaler::OnDiscarded()
+rex09::graphics::gta4_native::temporal::DlssUpscaler::OnSubmitted(unsigned long)
+rex09::graphics::gta4_native::temporal::DlssUpscaler::QueryOptimalSettings(rex09::graphics::gta4_native::temporal::Extent, rex09::graphics::gta4_native::TemporalUpscalerQuality, rex09::graphics::gta4_native::temporal::DlssOptimalSettings&)
+rex09::graphics::gta4_native::temporal::DlssUpscaler::Shutdown()
+rex09::graphics::gta4_native::temporal::DlssUpscaler::status[abi:cxx11]() const
+rex09::graphics::gta4_native::temporal::DlssUpscaler::~DlssUpscaler()
+rex09::graphics::gta4_native::temporal::ValidDlssFrameGenerationInput(rex09::graphics::gta4_native::temporal::FrameInput const&, rex09::graphics::gta4_native::temporal::DlssFrameGenerationInput const&, VkFormat)
+rex09::graphics::texture_conversion::ConvertTexelCTX1ToR8G8(rex09::graphics::xenos::Endian, void*, void const*, unsigned long)
+rex09::graphics::texture_conversion::ConvertTexelDXNToR8G8(rex09::graphics::xenos::Endian, void*, void const*, unsigned long)
+rex09::graphics::texture_conversion::ConvertTexelDXT1ToA1R5G5B5(rex09::graphics::xenos::Endian, void*, void const*, unsigned long)
+rex09::graphics::texture_conversion::ConvertTexelDXT1ToR8G8B8A8(rex09::graphics::xenos::Endian, void*, void const*, unsigned long)
+rex09::graphics::texture_conversion::ConvertTexelDXT2_3ToR8G8B8A8(rex09::graphics::xenos::Endian, void*, void const*, unsigned long)
+rex09::graphics::texture_conversion::ConvertTexelDXT3AToDXT3(rex09::graphics::xenos::Endian, void*, void const*, unsigned long)
+rex09::graphics::texture_conversion::ConvertTexelDXT3AToR8G8B8A8(rex09::graphics::xenos::Endian, void*, void const*, unsigned long)
+rex09::graphics::texture_conversion::ConvertTexelDXT4_5ToR8G8B8A8(rex09::graphics::xenos::Endian, void*, void const*, unsigned long)
+rex09::graphics::texture_conversion::ConvertTexelDXT5AToR8(rex09::graphics::xenos::Endian, void*, void const*, unsigned long)
+rex09::graphics::texture_conversion::CopySwapBlock(rex09::graphics::xenos::Endian, void*, void const*, unsigned long)
+rex09::graphics::texture_util::GetClampModesForDimension(rex09::graphics::xenos::xe_gpu_texture_fetch_t const&, rex09::graphics::xenos::ClampMode&, rex09::graphics::xenos::ClampMode&, rex09::graphics::xenos::ClampMode&)
+rex09::graphics::texture_util::GetGuestTextureLayout(rex09::graphics::xenos::DataDimension, unsigned int, unsigned int, unsigned int, unsigned int, bool, rex09::graphics::xenos::TextureFormat, bool, bool, unsigned int)
+rex09::graphics::texture_util::GetSubresourcesFromFetchConstant(rex09::graphics::xenos::xe_gpu_texture_fetch_t const&, unsigned int*, unsigned int*, unsigned int*, unsigned int*, unsigned int*, unsigned int*, unsigned int*)
+rex09::graphics::texture_util::GetTiledOffset2D(int, int, unsigned int, unsigned int)
+rex09::graphics::texture_util::GetTiledOffset3D(int, int, int, unsigned int, unsigned int, unsigned int)
+rex09::lzcnt(unsigned int)
+rex09::memory::Memory::LookupHeap(unsigned int) const
+rex09::ui::DecodeImageRGBA(unsigned char const*, unsigned long, int&, int&)
+rex09::ui::Presenter::FatalErrorHostGpuLossCallback(bool, bool)
+rex09::ui::Presenter::RefreshGuestOutput(unsigned int, unsigned int, unsigned int, unsigned int, std::function<bool (rex09::ui::Presenter::GuestOutputRefreshContext&)>, rex09::ui::GuestOutputProvenance)
+rex09::ui::WindowedAppContext::CallInUIThreadSynchronous(std::function<void ()>)
+rex09::ui::vulkan::VulkanProvider::Create(bool, bool, bool, bool)
+rex09::ui::vulkan::VulkanSubmissionTracker::AcquireFenceToAdvanceSubmission()
+rex09::ui::vulkan::VulkanSubmissionTracker::AwaitSubmissionCompletion(unsigned long)
+rex09::ui::vulkan::VulkanSubmissionTracker::FenceAcquisition::SubmissionFailedOrDropped()
+rex09::ui::vulkan::VulkanSubmissionTracker::FenceAcquisition::~FenceAcquisition()
+rex09::ui::vulkan::VulkanSubmissionTracker::Shutdown()
+rex09::ui::vulkan::util::CreateDedicatedAllocationBuffer(rex09::ui::vulkan::VulkanDevice const*, unsigned long, unsigned int, rex09::ui::vulkan::util::MemoryPurpose, VkBuffer_T*&, VkDeviceMemory_T*&, unsigned int*, unsigned long*)
+rex09::ui::vulkan::util::CreateDedicatedAllocationImage(rex09::ui::vulkan::VulkanDevice const*, VkImageCreateInfo const&, rex09::ui::vulkan::util::MemoryPurpose, VkImage_T*&, VkDeviceMemory_T*&, unsigned int*, unsigned long*)
+rex09::ui::vulkan::util::CreateShaderModule(rex09::ui::vulkan::VulkanDevice const*, unsigned int const*, unsigned long)
+rex09::ui::vulkan::util::FlushMappedMemoryRange(rex09::ui::vulkan::VulkanDevice const*, VkDeviceMemory_T*, unsigned int, unsigned long, unsigned long, unsigned long)
+rex09::ui::vulkan::util::IsImageCreateInfoSupported(rex09::ui::vulkan::VulkanDevice const*, VkImageCreateInfo const&)
+smolv::Decode(void const*, unsigned long, void*, unsigned long, unsigned int)
+smolv::GetDecodedBufferSize(void const*, unsigned long)
+typeinfo for std::bad_alloc
+typeinfo for std::exception
+typeinfo for std::locale::facet
+typeinfo for std::pmr::memory_resource
+typeinfo for std::runtime_error
+typeinfo for std::thread::_State
+unsigned int rex09::cvar::Query<unsigned int>(std::basic_string_view<char, std::char_traits<char> >)
+vtable for __cxxabiv1::__class_type_info
+vtable for __cxxabiv1::__function_type_info
+vtable for __cxxabiv1::__pointer_type_info
+vtable for __cxxabiv1::__si_class_type_info
+vtable for std::bad_alloc
+vtable for std::exception
+vtable for std::locale::facet
+vtable for std::pmr::memory_resource
+vtable for std::thread::_State
