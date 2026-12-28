@@ -84,14 +84,14 @@ jobs:
       - name: Build and install the SDK
         working-directory: ${{ env.SDK_DIR }}
         run: |
-          cmake --build out/build/android-arm64 --config Release --target install --parallel 4 2>&1 \
+          cmake --build out/build/android-arm64 --config Release --target install --parallel 4 -- -k 0 2>&1 \
             | tee "$RUNNER_TEMP/build.log" | grep -E "error|warning: unused|Building the rexglue tool|Install" | head -400
           test "${PIPESTATUS[0]}" = 0
 
       - name: Show first errors
         if: failure()
         run: |
-          grep -n -m 60 -E "error[: ]|FAILED" "$RUNNER_TEMP"/*.log || true
+          grep -n -m 200 -E "error[: ]|FAILED" "$RUNNER_TEMP"/*.log || true
 
       - name: Keep logs
         if: always()

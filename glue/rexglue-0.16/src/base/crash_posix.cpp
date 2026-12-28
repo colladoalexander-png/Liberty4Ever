@@ -20,7 +20,13 @@
 #include <cstring>
 #include <format>
 
+#if defined(__ANDROID__) && __ANDROID_API__ < 33
+// Liberty4Ever: Bionic has backtrace() only from API 33; the port runs from
+// Android 10 (API 29), so walk the stack with the unwinder instead.
+#include <unwind.h>
+#else
 #include <execinfo.h>
+#endif
 #include <pthread.h>
 #include <signal.h>
 #include <sys/mman.h>
@@ -375,6 +381,30 @@ std::string_view DescribeCode(u64 address, std::span<char> out) {
                        address - found->start + found->offset);
   return {out.data(), std::min(static_cast<size_t>(result.size), out.size())};
 }
+
+#if defined(__ANDROID__) && __ANDROID_API__ < 33
+struct UnwindFrames {
+  void** frames;
+  int capacity;
+  int count;
+};
+
+_Unwind_Reason_Code CollectUnwindFrame(_Unwind_Context* context, void* argument) {
+  auto* state = static_cast<UnwindFrames*>(argument);
+  const uintptr_t pc = _Unwind_GetIP(context);
+  if (pc != 0) {
+    if (state->count >= state->capacity) return _URC_END_OF_STACK;
+    state->frames[state->count++] = reinterpret_cast<void*>(pc);
+  }
+  return _URC_NO_REASON;
+}
+
+int backtrace(void** frames, int capacity) {
+  UnwindFrames state{frames, capacity, 0};
+  _Unwind_Backtrace(CollectUnwindFrame, &state);
+  return state.count;
+}
+#endif
 
 void LogBacktrace() {
   void* frames[kBacktraceFrames] = {};
