@@ -37,7 +37,9 @@ final class GraphicsPresets {
         v.put("gta4_draw_distance_scale",new String[]{"0.6","0.75","0.9","1.1"}[tier]);
         // Sun shadows redraw every N frames: ~1/N of the per-frame cost (about 5 ms
         // per frame on an Adreno 750 when drawn every frame).
-        v.put("gta4_native_shadow_interval",new String[]{"0","3","2","1"}[tier]);
+        // Sun shadows are either off or redrawn every frame: GTA IV's shadow map follows the
+        // camera, so a map kept for 2-3 frames no longer lines up and shadows flicker.
+        v.put("gta4_native_shadow_interval",new String[]{"0","0","1","1"}[tier]);
         v.put("gta4_shadow_cascade_count",new String[]{"2","3","0","0"}[tier]);
         // Measured on an Adreno 750: 512 base size, 1.5 distance and all cascades cost
         // ~7.9 ms of GPU time per frame versus ~0.3 ms at 256 / 1.0. Keep High at

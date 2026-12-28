@@ -53,6 +53,22 @@ final class MobileConfig {
         try{double n=Double.parseDouble(saved.getOrDefault("gta4_shadow_distance_scale","1"));if(Double.isFinite(n)&&n<1)changes.put("gta4_shadow_distance_scale","1");}catch(NumberFormatException ignored){}
         if(!changes.isEmpty())update(file,changes);
     }
+    /**
+     * Redrawing the camera-following sun shadow map only every 2-4 frames made shadows
+     * flicker in play (December 28 report). Every-N values from the v1.4 presets map to
+     * what those presets use now: 2 (old High) becomes every frame, 3-4 (old Medium) off.
+     * Runs once per install (launcher flag shadow_interval_v1).
+     */
+    static void migrateShadowInterval(File file) throws IOException {
+        Map<String,String> changes=new LinkedHashMap<>();
+        String shadows=read(file).get("gta4_native_shadow_interval");
+        if("2".equals(shadows))changes.put("gta4_native_shadow_interval","1");
+        else if("3".equals(shadows)||"4".equals(shadows))changes.put("gta4_native_shadow_interval","0");
+        // Every preset now turns Thermal Guard on; settings saved by an older preset
+        // did not, so turn it on once here too. The player can turn it off again.
+        changes.put("android_thermal_guard","true");
+        update(file,changes);
+    }
     static void update(File file,Map<String,String> changes) throws IOException {
         changes=new LinkedHashMap<>(changes);
         if(changes.containsKey("gta4_native_anti_aliasing"))changes.put("gta4_native_anti_aliasing_unified","true");

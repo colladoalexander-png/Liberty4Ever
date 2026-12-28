@@ -120,6 +120,7 @@ public class LauncherActivity extends Activity {
             migrateTouchPreferences();migratePerformanceGraphics();try{MobileConfig.ensureDefaults(MobileConfig.file(mDataRoot));}catch(IOException e){Log.w(TAG,"Default settings deferred",e);}
             android.content.SharedPreferences ui=getSharedPreferences("interface",Context.MODE_PRIVATE);
             if(!ui.getBoolean("radar_offset_v7",false))try{MobileConfig.migrateRadarMargin(MobileConfig.file(mDataRoot));ui.edit().putBoolean("radar_offset_v7",true).apply();}catch(IOException e){Log.w(TAG,"Minimap preference migration deferred",e);}
+            if(!ui.getBoolean("shadow_interval_v1",false))try{MobileConfig.migrateShadowInterval(MobileConfig.file(mDataRoot));ui.edit().putBoolean("shadow_interval_v1",true).apply();}catch(IOException e){Log.w(TAG,"Sun shadow setting migration deferred",e);}
         }
         setContentView(buildLayout());
         hideSystemBars();

@@ -31,7 +31,7 @@ final class MobileSettingsUi {
         new Choice("gta4_model_lod_distance_scale","Model detail distance","1.0",false,.25,2,.05),
         new Choice("gta4_shadow_map_base_size","Shadow detail","256",true,"256","512","768","1024"),
         new Choice("gta4_shadow_distance_scale","Shadow distance","1.0",true,1,4,.25),
-        new Choice("gta4_native_shadow_interval","Sun shadows","1",false,"0","1","2","3"),
+        new Choice("gta4_native_shadow_interval","Sun shadows","1",false,"0","1"),
         new Choice("gta4_shadow_cascade_count","Shadow cascades","0",true,"0","1","2","3","4","5"),
         new Choice("gta4_reflection_resolution","Reflection resolution","original",true,"quarter","half","original","1080p","full"),
         new Choice("gta4_water_reflection_resolution","Water reflection resolution","inherit",true,"inherit","quarter","half","original","1080p","full"),
@@ -325,7 +325,7 @@ final class MobileSettingsUi {
             case "gta4_draw_distance_scale":return "Controls how far scenery is drawn. Lower values reduce CPU and GPU work but make distant objects appear later.";
             case "gta4_shadow_map_base_size":return "Resolution of each shadow tile. The full atlas contains several tiles. Higher values sharpen shadows and increase GPU memory and work.";
             case "gta4_shadow_distance_scale":return "Controls how far shadows extend. Longer distances add work and spread the available shadow detail across a larger area.";
-            case "gta4_native_shadow_interval":return "How often the sun shadow map is redrawn. Every frame looks best. Every 2 or 3 frames costs about a half or a third as much, but shadows of fast-moving cars can trail slightly. Off removes sun shadows completely.";
+            case "gta4_native_shadow_interval":return "Sun shadows drawn every frame, or turned off. Off removes sun shadows completely and is the lightest choice for heat and frame rate. Redrawing them only every few frames was removed: the shadow map follows the camera, so shadows flickered in play.";
             case "gta4_reflection_resolution":return "Base size of reflected scenes. Half and Quarter reduce each dimension of the original reflection, saving GPU work and memory with less detail. Higher settings cost more.";
             case "gta4_water_reflection_resolution":return "Resolution of water reflections. Inherit uses the base reflection setting.";
             case "gta4_mirror_reflection_resolution":return "Resolution of mirror reflections. Inherit uses the base reflection setting.";
