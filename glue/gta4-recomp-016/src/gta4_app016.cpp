@@ -14,6 +14,13 @@
 #include <rex/result.h>
 #include <rex/setting.h>
 #include <rex/settings_registry.h>
+#include <rex/ui/ui_system.h>
+
+#if defined(__ANDROID__)
+#include <android/native_window.h>
+#endif
+
+#include <rex09/runtime.h>
 
 #include "gta4_init.h"
 #include "gta4_settings016.h"
@@ -21,6 +28,25 @@
 #include "settings_bridge016.h"
 
 namespace {
+
+rex::ui::IUISystem* g_ui = nullptr;
+
+// The window size the 0.9 hooks read from the display window.
+void ReadWindowSize(uint32_t& width, uint32_t& height) {
+  width = 0;
+  height = 0;
+#if defined(__ANDROID__)
+  if (!g_ui) {
+    return;
+  }
+  auto window = g_ui->GetNativeWindow();
+  if (window && window->type == rex::NativeWindow::Type::kAndroid && window->window) {
+    auto* native = static_cast<ANativeWindow*>(window->window);
+    width = static_cast<uint32_t>(ANativeWindow_getWidth(native));
+    height = static_cast<uint32_t>(ANativeWindow_getHeight(native));
+  }
+#endif
+}
 
 class Gta4App final : public rex::app::TitleApp {
  public:
@@ -33,6 +59,7 @@ class Gta4App final : public rex::app::TitleApp {
     REX_TRY_VOID(TitleApp::OnConfigure(settings));
     REX_TRY_VOID(settings.Register(liberty::Gta4Settings::Get()));
     REX_TRY_VOID(liberty::LoadNativeConfig(root.Get(), settings));
+    liberty::runtime::SetUserDataRoot(root.Get());
     // The port's renderer (module rexgpu-xenos-gta4-native) draws the game.
     // At the title layer, so the config file and the command line still win.
     if (auto driver = settings.Find("gpu.driver")) {
@@ -46,7 +73,15 @@ class Gta4App final : public rex::app::TitleApp {
     // Before any guest code runs, so the renderer reads guest memory from the
     // first command on.
     liberty::renderer::AttachGuestMemory(title.GetGuestMemory().GetView().GetVirtualMembase());
+    g_ui = &GetUI();
+    liberty::runtime::SetWindowSizeSource(&ReadWindowSize);
+    liberty::runtime::SetTitleRunning(true);
     return {};
+  }
+
+  void OnTitleUnload(rex::kernel::TitleRuntime& title) override {
+    liberty::runtime::SetTitleRunning(false);
+    TitleApp::OnTitleUnload(title);
   }
 };
 

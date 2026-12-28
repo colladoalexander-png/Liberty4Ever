@@ -381,6 +381,9 @@ struct mapped_ptr_inner_type<MappedPtr<T>> {
 
 }  // namespace rex09
 
+// Liberty4Ever: the game hooks build against 0.16, whose own global aliases
+// (u32, be_u32, mapped_*) these would collide with.
+#ifndef LIBERTY_REX09_NO_GLOBAL_NAMES
 //=============================================================================
 // Global Namespace Exports
 //=============================================================================
@@ -418,3 +421,4 @@ using mapped_wstring = rex09::MappedPtr<char16_t>;
 // Legacy compat alias for ppc_ptr_t<T>
 template <typename T>
 using ppc_ptr_t = rex09::MappedPtr<T>;
+#endif  // LIBERTY_REX09_NO_GLOBAL_NAMES

@@ -249,7 +249,7 @@ jobs:
             glue/rexglue-sdk-main/thirdparty/fmt glue/rexglue-sdk-main/thirdparty/spdlog \
             glue/rexglue-sdk-main/thirdparty/spirv-headers glue/rexglue-sdk-main/thirdparty/spirv-tools \
             glue/rexglue-sdk-main/thirdparty/tomlplusplus glue/rexglue-sdk-main/thirdparty/imgui \
-            glue/rexglue-sdk-main/thirdparty/snappy
+            glue/rexglue-sdk-main/thirdparty/snappy thirdparty/json
           git -C "$SDK_DIR/thirdparty/libmspack" apply "$GITHUB_WORKSPACE/cmake/dependency-patches/libmspack-xmem-block-padding.patch"
       - uses: actions/setup-java@v5
         with:

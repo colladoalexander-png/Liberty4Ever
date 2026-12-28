@@ -24,6 +24,8 @@
 #include <simde/x86/sse.h>
 #include <simde/x86/sse4.1.h>
 
+// Liberty4Ever: the game hooks use 0.16's PPCContext (gta4_init.h); the 0.9
+// definitions here are for the renderer's own code only.
 //=============================================================================
 // PPCFunc Type Definition
 //=============================================================================
@@ -33,8 +35,10 @@
 // Forward declaration of the PPC execution context
 struct PPCContext;
 
-// Function signature for recompiled PPC functions
+// Function signature for recompiled PPC functions (the same as 0.16's).
 using PPCFunc = void(PPCContext& ctx, uint8_t* base);
+
+#ifndef LIBERTY_REX09_NO_GLOBAL_NAMES
 
 namespace rex09::runtime {
 PPCFunc* ResolveIndirectFunction(uint32_t guest_address);
@@ -495,3 +499,4 @@ struct alignas(0x40) PPCContext {
     std::memcpy(&v64, src, 64 * sizeof(PPCVRegister));
   }
 };
+#endif  // LIBERTY_REX09_NO_GLOBAL_NAMES
