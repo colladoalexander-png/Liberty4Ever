@@ -139,6 +139,7 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
   - The installer (`liberty_install`) built from the 0.9 tree as before, the GPU driver proxy and the pinned drivers.
   - Signed with the same key, so it installs over the current app.
   - `package_release.py --engine 016` stages every library the 0.16 build made (0.16 loads its modules by name), the installer with its 0.9 runtime, and 0.16's SDL Java classes, and checks every library's dependencies are inside the APK.
+- **First 0.16 APK build: packaging fix** (December 28). The game built with ThinLTO; packaging stopped because the 0.16 SDK writes its libraries (modules, SDL3, the renderer driver, the shared runtime) to `glue/rexglue-0.16/out/<platform>`, not to the game's build folder, so only `libmain.so` was found. The script now collects both.
 - **Multiplayer is skipped for the first 0.16 build.** The game runs offline; multiplayer comes back later as an update to the same app.
 - **Fixes found on the way:**
   - The last build failed to link (three Android performance settings were defined twice); fixed.

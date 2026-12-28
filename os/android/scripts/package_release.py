@@ -92,9 +92,16 @@ def main():
         # one copy per name. The installer and its 0.9 runtime come from the 0.9
         # build; its SDL3 is the 0.16 one (the same name, a newer SDL 3 release).
         build016 = root / "out/gta4-016"
+        # libmain.so is in the game's build folder; the SDK writes its own
+        # libraries (modules, SDL3, the gta4-native driver, liberty-runtime09)
+        # to glue/rexglue-0.16/out/<platform>.
+        sdk_outputs = sorted((root / "glue/rexglue-0.16/out").glob("*"))
         libraries = []
         seen = set()
-        for path in sorted(build016.rglob("*.so")):
+        candidates = [*sorted(build016.rglob("*.so"))]
+        for folder in sdk_outputs:
+            candidates += sorted(folder.rglob("*.so"))
+        for path in candidates:
             if "CMakeFiles" in path.parts or path.name in seen or not path.is_file():
                 continue
             seen.add(path.name)
