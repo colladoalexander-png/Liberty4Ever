@@ -101,6 +101,10 @@
 
 #pragma once
 
+// Liberty4Ever: implemented in liberty-runtime09, shared by the gta4-native
+// driver and the game (libmain), so its declarations keep default visibility.
+#pragma GCC visibility push(default)
+
 #include <charconv>
 #include <cstdint>
 #include <filesystem>
@@ -339,7 +343,10 @@ inline bool ParseDouble(std::string_view s, double& out) {
 // The accessor function returns a reference to the cvar's storage. Storage
 // lives as a static-local inside whichever DLL contains the matching
 // REXCVAR_DEFINE_*. Cross-DLL access goes through the import lib.
-#define REXCVAR_DECLARE(type, name) type& FLAGS_##name##_storage_()
+// Liberty4Ever: default visibility, so a cvar defined in one library (the
+// renderer or the game) is read from the other.
+#define REX09_CVAR_EXPORT __attribute__((visibility("default")))
+#define REXCVAR_DECLARE(type, name) REX09_CVAR_EXPORT type& FLAGS_##name##_storage_()
 
 // Get a cvar value
 #define REXCVAR_GET(name) (FLAGS_##name##_storage_())
@@ -356,7 +363,7 @@ inline bool ParseDouble(std::string_view s, double& out) {
 // Define cvars (use in one .cpp file per cvar)
 // The FlagRegistrar registers the flag in its destructor, allowing method chaining.
 #define REXCVAR_DEFINE_BOOL(name, default_val, category, desc)                                   \
-  bool& FLAGS_##name##_storage_() {                                                              \
+  REX09_CVAR_EXPORT bool& FLAGS_##name##_storage_() {                                                              \
     static bool storage = (default_val);                                                         \
     return storage;                                                                              \
   }                                                                                              \
@@ -378,7 +385,7 @@ inline bool ParseDouble(std::string_view s, double& out) {
                                   false})
 
 #define REXCVAR_DEFINE_INT32(name, default_val, category, desc)                               \
-  int32_t& FLAGS_##name##_storage_() {                                                        \
+  REX09_CVAR_EXPORT int32_t& FLAGS_##name##_storage_() {                                                        \
     static int32_t storage = (default_val);                                                   \
     return storage;                                                                           \
   }                                                                                           \
@@ -404,7 +411,7 @@ inline bool ParseDouble(std::string_view s, double& out) {
                                   false})
 
 #define REXCVAR_DEFINE_INT64(name, default_val, category, desc)                               \
-  int64_t& FLAGS_##name##_storage_() {                                                        \
+  REX09_CVAR_EXPORT int64_t& FLAGS_##name##_storage_() {                                                        \
     static int64_t storage = (default_val);                                                   \
     return storage;                                                                           \
   }                                                                                           \
@@ -430,7 +437,7 @@ inline bool ParseDouble(std::string_view s, double& out) {
                                   false})
 
 #define REXCVAR_DEFINE_UINT32(name, default_val, category, desc)                              \
-  uint32_t& FLAGS_##name##_storage_() {                                                       \
+  REX09_CVAR_EXPORT uint32_t& FLAGS_##name##_storage_() {                                                       \
     static uint32_t storage = (default_val);                                                  \
     return storage;                                                                           \
   }                                                                                           \
@@ -456,7 +463,7 @@ inline bool ParseDouble(std::string_view s, double& out) {
                                   false})
 
 #define REXCVAR_DEFINE_UINT64(name, default_val, category, desc)                              \
-  uint64_t& FLAGS_##name##_storage_() {                                                       \
+  REX09_CVAR_EXPORT uint64_t& FLAGS_##name##_storage_() {                                                       \
     static uint64_t storage = (default_val);                                                  \
     return storage;                                                                           \
   }                                                                                           \
@@ -482,7 +489,7 @@ inline bool ParseDouble(std::string_view s, double& out) {
                                   false})
 
 #define REXCVAR_DEFINE_DOUBLE(name, default_val, category, desc)                              \
-  double& FLAGS_##name##_storage_() {                                                         \
+  REX09_CVAR_EXPORT double& FLAGS_##name##_storage_() {                                                         \
     static double storage = (default_val);                                                    \
     return storage;                                                                           \
   }                                                                                           \
@@ -506,7 +513,7 @@ inline bool ParseDouble(std::string_view s, double& out) {
                                   false})
 
 #define REXCVAR_DEFINE_STRING(name, default_val, category, desc)                \
-  std::string& FLAGS_##name##_storage_() {                                      \
+  REX09_CVAR_EXPORT std::string& FLAGS_##name##_storage_() {                                      \
     static std::string storage = (default_val);                                 \
     return storage;                                                             \
   }                                                                             \
@@ -581,3 +588,5 @@ void ResetAllForTesting();
 
 }  // namespace testing
 }  // namespace rex09::cvar
+
+#pragma GCC visibility pop

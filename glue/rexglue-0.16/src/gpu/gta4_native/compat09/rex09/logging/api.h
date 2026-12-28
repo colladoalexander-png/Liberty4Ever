@@ -11,6 +11,10 @@
 
 #pragma once
 
+// Liberty4Ever: implemented in liberty-runtime09, shared by the gta4-native
+// driver and the game (libmain), so its declarations keep default visibility.
+#pragma GCC visibility push(default)
+
 #include <rex09/logging/types.h>
 
 #include <filesystem>
@@ -253,3 +257,5 @@ std::map<std::string, std::string> ParseCategoryLevelsFromConfig(
     const std::filesystem::path& config_path);
 
 }  // namespace rex09
+
+#pragma GCC visibility pop

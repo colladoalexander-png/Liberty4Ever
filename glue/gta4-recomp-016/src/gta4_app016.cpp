@@ -8,28 +8,44 @@
  * area in the next steps.
  */
 #include <rex/app/title_app.h>
+#include <rex/kernel/guest_memory.h>
+#include <rex/kernel/memory_view.h>
+#include <rex/kernel/title_runtime.h>
 #include <rex/result.h>
 #include <rex/setting.h>
 #include <rex/settings_registry.h>
 
 #include "gta4_init.h"
 #include "gta4_settings016.h"
+#include "renderer_bridge016.h"
+#include "settings_bridge016.h"
 
 namespace {
 
 class Gta4App final : public rex::app::TitleApp {
  public:
-  Gta4App() : TitleApp("liberty4ever", GetRecompiledModule()) {}
+  // "LibertyRecomp": 0.16 keeps the app's files in the folder of this name,
+  // the folder the 0.9 app used (native.toml, saves, logs).
+  Gta4App() : TitleApp("LibertyRecomp", GetRecompiledModule()) {}
 
  protected:
   [[nodiscard]] rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {
     REX_TRY_VOID(TitleApp::OnConfigure(settings));
     REX_TRY_VOID(settings.Register(liberty::Gta4Settings::Get()));
+    REX_TRY_VOID(liberty::LoadNativeConfig(root.Get(), settings));
     // The port's renderer (module rexgpu-xenos-gta4-native) draws the game.
     // At the title layer, so the config file and the command line still win.
     if (auto driver = settings.Find("gpu.driver")) {
       REX_TRY_VOID((*driver)->SetText(rex::SettingLayer::kTitle, "gta4-native"));
     }
+    return {};
+  }
+
+  [[nodiscard]] rex::Result<void> OnTitleLaunch(rex::kernel::TitleRuntime& title) override {
+    REX_TRY_VOID(TitleApp::OnTitleLaunch(title));
+    // Before any guest code runs, so the renderer reads guest memory from the
+    // first command on.
+    liberty::renderer::AttachGuestMemory(title.GetGuestMemory().GetView().GetVirtualMembase());
     return {};
   }
 };

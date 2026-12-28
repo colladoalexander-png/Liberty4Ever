@@ -10,6 +10,10 @@
  */
 #pragma once
 
+// Liberty4Ever: implemented in liberty-runtime09, shared by the gta4-native
+// driver and the game (libmain), so its declarations keep default visibility.
+#pragma GCC visibility push(default)
+
 #include <optional>
 #include <string>
 #include <string_view>
@@ -30,3 +34,5 @@ bool set(std::string_view name, std::string_view value);
 bool unset(std::string_view name);
 
 }  // namespace rex09::platform::env
+
+#pragma GCC visibility pop

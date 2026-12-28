@@ -63,7 +63,8 @@ rexglue_apply_target_settings(gta4-recompiled)
 # ---------------------------------------------------------------------------
 # The app.
 # ---------------------------------------------------------------------------
-set(GTA4_APP_SOURCES src/gta4_app016.cpp src/gta4_settings016.cpp)
+set(GTA4_APP_SOURCES src/gta4_app016.cpp src/gta4_settings016.cpp src/settings_bridge016.cpp
+                      src/renderer_bridge016.cpp)
 # The game's hooks, ported from gta4-recomp/src one area at a time.
 if (ANDROID)
   list(APPEND GTA4_APP_SOURCES src/android/stale_object_guard016.cpp)
@@ -75,7 +76,7 @@ else ()
   add_executable(liberty4ever ${GTA4_APP_SOURCES})
 endif ()
 target_include_directories(liberty4ever PRIVATE "${GTA4_GENERATED}" src)
-target_link_libraries(liberty4ever PRIVATE gta4-recompiled rex::sdk)
+target_link_libraries(liberty4ever PRIVATE gta4-recompiled rex::sdk liberty::runtime09)
 if (ANDROID)
   target_link_libraries(liberty4ever PRIVATE log android)
 endif ()

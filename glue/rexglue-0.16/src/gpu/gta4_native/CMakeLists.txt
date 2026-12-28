@@ -38,6 +38,13 @@ add_library(
 file(GLOB_RECURSE GTA4_NATIVE_COMPAT09_SOURCES CONFIGURE_DEPENDS
      "${CMAKE_CURRENT_SOURCE_DIR}/compat09/src/*.cpp"
      "${CMAKE_CURRENT_SOURCE_DIR}/compat09/adapters/*.cpp")
+# The settings registry and the runtime functions go to liberty-runtime09 below.
+set(GTA4_NATIVE_RUNTIME09_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/compat09/src/core/cvar.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/compat09/src/core/platform/env_posix.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/compat09/src/core/diagnostics_policy.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/compat09/adapters/runtime09.cpp")
+list(REMOVE_ITEM GTA4_NATIVE_COMPAT09_SOURCES ${GTA4_NATIVE_RUNTIME09_SOURCES})
 target_sources(rexgpu-gta4-native-objects PRIVATE ${GTA4_NATIVE_COMPAT09_SOURCES})
 
 target_compile_features(rexgpu-gta4-native-objects PRIVATE cxx_std_23)
@@ -87,6 +94,36 @@ target_compile_options(rexgpu-gta4-native-objects PRIVATE -w)
 # bridge016.cpp is the only 0.16-side source: it needs the 0.16 headers.
 target_include_directories(rexgpu-gta4-native-objects PRIVATE "${REXGLUE_ROOT}/include"
                                                               "${PROJECT_BINARY_DIR}/include")
+
+# ---------------------------------------------------------------------------
+# liberty-runtime09: the port's 0.9 settings registry (one native.toml), log
+# categories, clock, folders and thread names, shared by the driver and the
+# game (libmain). Its headers keep default visibility (compat09/rex09/cvar.h,
+# logging/api.h, chrono/clock.h, filesystem.h, thread.h, platform/env.h,
+# diagnostics/policy.h).
+# ---------------------------------------------------------------------------
+add_library(liberty-runtime09 SHARED ${GTA4_NATIVE_RUNTIME09_SOURCES})
+add_library(liberty::runtime09 ALIAS liberty-runtime09)
+rexglue_link_host_allocator(liberty-runtime09)
+target_compile_features(liberty-runtime09 PRIVATE cxx_std_23)
+target_include_directories(
+  liberty-runtime09 BEFORE PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/compat09"
+)
+target_include_directories(
+  liberty-runtime09 SYSTEM
+  PUBLIC "${GTA4_NATIVE_09_THIRDPARTY}/fmt/include" "${GTA4_NATIVE_09_THIRDPARTY}/spdlog/include"
+  PUBLIC "${REXGLUE_ROOT}/thirdparty/simde"
+  PRIVATE "${REXGLUE_ROOT}/thirdparty/cli11/include"
+          "${GTA4_NATIVE_09_THIRDPARTY}/tomlplusplus/include"
+)
+target_compile_definitions(liberty-runtime09 PUBLIC FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL)
+target_compile_options(liberty-runtime09 PRIVATE -w)
+if (ANDROID)
+  target_link_libraries(liberty-runtime09 PRIVATE log)
+endif ()
+if (UNIX AND NOT APPLE)
+  target_link_options(liberty-runtime09 PRIVATE -Wl,--no-undefined)
+endif ()
 
 # ---------------------------------------------------------------------------
 # The game's shader tables: the recompiled shader cache (checked in) and the
@@ -194,7 +231,7 @@ set_source_files_properties(
   "${GTA4_NATIVE_ZSTD_LIB}/decompress/zstd_decompress_block.c"
   PROPERTIES COMPILE_OPTIONS "-w"
 )
-target_link_libraries(rexgpu-xenos-gta4-native PRIVATE rexbase rexgpu xxHash::xxhash)
+target_link_libraries(rexgpu-xenos-gta4-native PRIVATE rexbase rexgpu xxHash::xxhash liberty-runtime09)
 if (ANDROID)
   target_link_libraries(rexgpu-xenos-gta4-native PRIVATE android log dl)
 endif ()

@@ -11,6 +11,10 @@
 
 #pragma once
 
+// Liberty4Ever: implemented in liberty-runtime09, shared by the gta4-native
+// driver and the game (libmain), so its declarations keep default visibility.
+#pragma GCC visibility push(default)
+
 #include <chrono>
 #include <cstdint>
 
@@ -88,3 +92,5 @@ class Clock {
 };
 
 }  // namespace rex09::chrono
+
+#pragma GCC visibility pop

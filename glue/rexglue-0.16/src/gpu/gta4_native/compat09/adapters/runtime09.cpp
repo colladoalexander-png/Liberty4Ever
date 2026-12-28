@@ -1,16 +1,19 @@
 /**
  * @file        adapters/runtime09.cpp
- * @brief       Liberty4Ever: the few 0.9 runtime functions the renderer needs, on ReXGlue 0.16
+ * @brief       Liberty4Ever: the 0.9 runtime functions shared by the renderer and the game
  *
- * Includes only rex09 headers. Logging goes to logcat (the in-app reports read
- * the "LibertyRecomp" tag, as with 0.9) and to the 0.16 log through
- * bridge016.h; time, folders and thread names use the platform directly, as
- * the 0.9 POSIX implementations did.
+ * Part of liberty-runtime09 with the 0.9 settings registry (src/core/cvar.cpp):
+ * one copy in the process, used by the gta4-native driver and by the game
+ * (libmain), so both see the same settings and log categories. Includes only
+ * rex09 headers. Logging goes to logcat under the "LibertyRecomp" tag (the
+ * in-app reports read it, as with 0.9); time, folders and thread names use
+ * the platform directly, as the 0.9 POSIX implementations did.
  */
 #include <dlfcn.h>
 #include <pthread.h>
 #include <time.h>
 
+#include <cstdio>
 #include <cstdlib>
 #include <memory>
 #include <mutex>
@@ -29,7 +32,6 @@
 #include <rex09/logging/api.h>
 #include <rex09/thread.h>
 
-#include "bridge016.h"
 
 namespace {
 
@@ -44,10 +46,8 @@ class Bridge016Sink final : public spdlog::sinks::base_sink<std::mutex> {
     const int level = std::min(static_cast<int>(msg.level), 5);
     __android_log_print(kPriority[level], "LibertyRecomp", "[%s] %s", category.c_str(), text.c_str());
 #else
-    // On Android the 0.16 log also goes to logcat (base/logger.cpp); the line
-    // above already wrote it in the 0.9 format the in-app reports parse, so
-    // forwarding it as well would print every renderer line twice.
-    liberty016::Log(static_cast<int>(msg.level), category.c_str(), text.data(), text.size());
+    // Off Android (developer builds only), standard error.
+    std::fprintf(stderr, "[%s] %s\n", category.c_str(), text.c_str());
 #endif
   }
   void flush_() override {}

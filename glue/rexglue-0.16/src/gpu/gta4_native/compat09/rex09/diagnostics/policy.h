@@ -5,6 +5,9 @@
 
 #pragma once
 
+// Liberty4Ever: implemented in liberty-runtime09 (shared by the driver and the game).
+#pragma GCC visibility push(default)
+
 #include <array>
 #include <cstddef>
 #include <string>
@@ -58,3 +61,5 @@ void ResetPolicy() noexcept;
 #endif
 
 }  // namespace rex09::diagnostics
+
+#pragma GCC visibility pop

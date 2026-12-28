@@ -11,6 +11,10 @@
 
 #pragma once
 
+// Liberty4Ever: implemented in liberty-runtime09, shared by the gta4-native
+// driver and the game (libmain), so its declarations keep default visibility.
+#pragma GCC visibility push(default)
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -465,3 +469,5 @@ class Thread : public WaitHandle {
 };
 
 }  // namespace rex09::thread
+
+#pragma GCC visibility pop
