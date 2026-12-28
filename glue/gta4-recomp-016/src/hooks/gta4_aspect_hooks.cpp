@@ -1,4 +1,5 @@
 #include "gta4_aspect_hooks.h"
+#include <rex09/logging.h>
 #include "gta4_frontend_hooks.h"
 
 #include <atomic>
@@ -96,7 +97,7 @@ void TraceLoadingMask(const UiContext& layout, const Rect& source, const char* k
   if (!TraceLoadingLabel(layout))
     return;
   const Rect mapped = layout.transform.Pixels(layout.render).Map(source);
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-aspect-loading: {} pixels source={},{},{},{} mapped={},{},{},{} "
       "scale={},{} anchor-offset={},{}",
       kind, source.left, source.top, source.right, source.bottom, mapped.left, mapped.top,
@@ -279,7 +280,7 @@ void Publish(Extent render, Extent output) {
   }
   if (changed) {
     const auto layout = Layout(output);
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-aspect: output={}x{} render={}x{} camera-aspect={} ui-scale={},{} "
         "artwork-offset={},{}",
         output.width, output.height, render.width, render.height,
@@ -512,7 +513,7 @@ FrontendLayoutScope::FrontendLayoutScope(PPCContext& ctx, uint8_t* base) {
   for (size_t i = 0; i < addresses_.size(); ++i)
     Write(base, addresses_[i], replacements_[i]);
   if (Trace())
-    REXLOG_INFO("gta4-aspect: menu-reflow widget={:08X} extra-width={}", widget, extra);
+    REX09LOG_INFO("gta4-aspect: menu-reflow widget={:08X} extra-width={}", widget, extra);
 }
 FrontendLayoutScope::~FrontendLayoutScope() {
   if (!base_)
@@ -549,7 +550,7 @@ extern "C" void sub_828BDAD8(PPCContext& ctx, uint8_t* base) {
     if (changed)
       Float(base, viewport + 696, resolved);
     if (Trace())
-      REXLOG_INFO(
+      REX09LOG_INFO(
           "gta4-aspect: camera viewport={:08X} owner={:08X} aspect={} authored-fov={} "
           "resolved-fov={}",
           viewport, Owner(base, viewport), *aspect, original, resolved);
@@ -610,7 +611,7 @@ extern "C" void sub_82143C88(PPCContext& ctx, uint8_t* base) {
       transform.Map(Rect{0, 0, double(state.render.width), double(state.render.height)});
   const EmitScope emit({transform, !transform.identity(), true, quad, clip});
   if (Trace())
-    REXLOG_INFO("gta4-aspect: fixed-art rect={},{},{},{}", clip.left, clip.top, clip.right,
+    REX09LOG_INFO("gta4-aspect: fixed-art rect={},{},{},{}", clip.left, clip.top, clip.right,
                 clip.bottom);
   __imp__sub_82143C88(ctx, base);
 }
@@ -671,7 +672,7 @@ extern "C" void sub_821F6680(PPCContext& ctx, uint8_t* base) {
   append_transform = layout.transform;
   append_origin = layout.transform.Map(Point{ctx.f1.f64, ctx.f2.f64});
   if (TraceLoadingLabel(layout)) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-aspect-loading: text normalized source={},{} mapped={},{} "
         "scale={},{} anchor-offset={},{}",
         ctx.f1.f64, ctx.f2.f64, append_origin.x, append_origin.y, layout.transform.sx,

@@ -30,7 +30,13 @@ DST_COMPAT = os.path.join(GAME, "compat")
 
 
 # 0.9 headers replaced by hand-written 0.16 facades in glue/gta4-recomp-016/compat.
-FACADES = {"runtime.h"}
+FACADES = {"runtime.h", "system/kernel_state.h"}
+
+
+# REXLOG_*, REXGPU_*, REXKRNL_*, ... and REXLOG_DEFINE_CATEGORY: the 0.9 macro
+# families of rex09/logging/macros.h.
+LOG_MACROS = re.compile(
+    r"\b(REX(?:LOG|SYS|KRNL|GPU|FS|CPU|APU|CODEGEN)(?:_CAT)?(?:_NOISY)?_[A-Z_]+)\b")
 
 
 def rename(text):
@@ -40,7 +46,10 @@ def rename(text):
     # Guest memory is 0.16's (rex09/runtime.h): its page access type is 0.16's.
     text = text.replace("rex09::memory::PageAccess", "::rex::memory::PageAccess")
     # The guest pointer arithmetic is the recompiled code's, i.e. 0.16's.
-    return text.replace("rex09::memory::GuestPtr", "::rex::memory::GuestPtr")
+    text = text.replace("rex09::memory::GuestPtr", "::rex::memory::GuestPtr")
+    # The port's 0.9 log macros carry a REX09 prefix in the game, beside
+    # 0.16's REXLOG_* (compat09/rex09/logging/macros_game.h).
+    return LOG_MACROS.sub(lambda m: "REX09" + m.group(1)[3:], text)
 
 
 def read(path):
@@ -54,12 +63,33 @@ def write(path, text):
         f.write(text)
 
 
+def with_logging_include(text):
+    """A file using the REX09 log macros includes their header (0.9 files
+    often had them only through another SDK header)."""
+    if "REX09" in text and "rex09/logging.h" not in text and "rex09/logging/macros.h" not in text:
+        first = re.search(r"^#\s*include .*$", text, re.M)
+        if first:
+            text = text[:first.end()] + "\n#include <rex09/logging.h>" + text[first.end():]
+    return text
+
+
 def copy_header_closure(text, seen):
     for header in re.findall(r'#\s*include\s*[<"]rex/([^>"]+)[>"]', text):
         if header in seen:
             continue
         seen.add(header)
-        if os.path.exists(os.path.join(RENDERER_COMPAT, "rex09", header)):
+        renderer_copy = os.path.join(RENDERER_COMPAT, "rex09", header)
+        if os.path.exists(renderer_copy):
+            # A renderer header with inline log calls gets a shadow copy here
+            # with the REX09 macro names (the game's compat root comes first).
+            shadow = os.path.join(DST_COMPAT, "rex09", header)
+            original = read(renderer_copy)
+            renamed = LOG_MACROS.sub(lambda m: "REX09" + m.group(1)[3:], original)
+            core = header == "cvar.h" or header.startswith("logging/")
+            if renamed != original and not core and not os.path.exists(shadow):
+                write(shadow, with_logging_include(renamed))
+                print("  +shadow", header)
+            copy_header_closure(original.replace("<rex09/", "<rex/"), seen)
             continue
         if header in FACADES:
             continue
@@ -70,7 +100,7 @@ def copy_header_closure(text, seen):
                 print("  missing 0.9 header", header)
             continue
         original = read(src)
-        write(dst, rename(original))
+        write(dst, with_logging_include(rename(original)))
         print("  +header", header)
         copy_header_closure(original, seen)
 
@@ -82,7 +112,7 @@ def copy_source(rel, seen):
     if os.path.exists(dst):
         print("kept", rel)
     else:
-        write(dst, rename(original))
+        write(dst, with_logging_include(rename(original)))
         print("copied", rel)
     copy_header_closure(original, seen)
     for local in re.findall(r'#\s*include\s*"([^"]+)"', original):

@@ -297,7 +297,7 @@ jobs:
           echo "===== undefined symbols at link"
           grep -E "undefined (symbol|reference)" "$RUNNER_TEMP/app.log" | sed -E 's/>>> referenced by.*//' | sort | uniq -c | sort -rn | head -200
           echo "===== failed steps"
-          grep -E "^FAILED:|CMake Error" -A4 "$RUNNER_TEMP/app.log" | cut -c1-400 | head -80
+          grep -E "^FAILED:|CMake Error" -A40 "$RUNNER_TEMP/app.log" | grep -v "^/.*clang++ " | head -200
           if [ $status -eq 0 ]; then
             find out/gta4-016 -name 'libmain.so' -exec ls -la {} +
             echo "===== libraries the APK will need"

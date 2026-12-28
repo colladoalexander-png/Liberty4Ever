@@ -100,7 +100,7 @@ void Begin(uint8_t* base, uint32_t device, uint32_t viewport) {
   enabled.store(true, std::memory_order_release);
   static std::atomic<uint64_t> boundary_observations{0};
   if(boundary_observations.fetch_add(1,std::memory_order_relaxed)<4||next.sequence%60==0)
-    REXLOG_INFO("gta4-temporal-boundary frame={} view={:X} admitted={} composite-phase={:X} reason={}",
+    REX09LOG_INFO("gta4-temporal-boundary frame={} view={:X} admitted={} composite-phase={:X} reason={}",
         next.sequence,next.view,bool(boundary),boundary.composite_phase,boundary.reason);
   SubmitNativeCommand(next);
 }
@@ -176,7 +176,7 @@ void Draw(uint8_t* base, uint32_t device) {
             logged = 0;
           }
           if (classified_main && logged++ < 2)
-            REXLOG_INFO(
+            REX09LOG_INFO(
                 "gta4-temporal-camera: frame={} source={:X} execution-copy={:X} camera-match=true",
                 c.sequence, primary.view, c.view);
         }

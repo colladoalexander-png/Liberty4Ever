@@ -37,9 +37,9 @@ bool FadeViewportCaptureEnabled() {
 void FadeTraceLog(std::string_view point, const std::string& details) {
   const uint64_t record = g_fade_record_count.fetch_add(1, std::memory_order_relaxed);
   if (record < 16384) {
-    REXLOG_INFO("gta4-native-fade: point={} {}", point, details);
+    REX09LOG_INFO("gta4-native-fade: point={} {}", point, details);
   } else if (record == 16384) {
-    REXLOG_ERROR("gta4-native-fade: point=incomplete reason=fade-record-budget-exhausted");
+    REX09LOG_ERROR("gta4-native-fade: point=incomplete reason=fade-record-budget-exhausted");
   }
 }
 

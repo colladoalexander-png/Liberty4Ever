@@ -71,6 +71,7 @@ list(
   APPEND
   GTA4_APP_SOURCES
   compat/src/runtime016.cpp
+  compat/src/input_trace.cpp
   src/hooks/gta4_app_settings.cpp
   src/hooks/gta4_display_controllers.cpp
   src/hooks/gta4_native_hooks.cpp
@@ -78,10 +79,20 @@ list(
   src/hooks/gta4_font_selection_trace.cpp
   src/hooks/gta4_presentation_hooks.cpp
   src/hooks/gta4_presentation_options.cpp
+  src/hooks/gta4_frontend_hooks.cpp
   src/hooks/pending016.cpp
 )
 if (ANDROID)
-  list(APPEND GTA4_APP_SOURCES src/android/stale_object_guard016.cpp)
+  list(
+    APPEND
+    GTA4_APP_SOURCES
+    src/android/stale_object_guard016.cpp
+    # Thermal Guard, performance hint, GPU clock watch; hot-thread pinning;
+    # the frame-wait hook. Their threads start when libmain loads, as on 0.9.
+    src/hooks/android/android_power.cpp
+    src/hooks/android/android_thread_pinning.cpp
+    src/hooks/android/android_frame_wait_hook.cpp
+  )
 endif ()
 if (ANDROID)
   add_library(liberty4ever SHARED ${GTA4_APP_SOURCES})

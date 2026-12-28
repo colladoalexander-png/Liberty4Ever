@@ -102,7 +102,9 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
 - **The renderer hooks are on 0.16** (December 28). These are the game hooks that tell the renderer what to draw, without which nothing appears on screen (`gta4_native_hooks.cpp`, about 7,700 lines). They are now part of the 0.16 game, together with the hooks they rely on: screen aspect and HUD layout, presentation and frame boundaries, presentation options, font selection, and the anti-aliasing and HDR controllers.
   - The code is copied unchanged by a new tool (`tools/rexglue016/port_game_source.py`), which applies the same renaming the renderer got. The hooks still ask for "the runtime" as they did on 0.9; a small stand-in answers with 0.16 equivalents: the game's memory, the renderer, the window size and the app folder.
   - The game's own settings (draw distance, shadows, reflections, frame limit, aspect ratio, HDR, …) keep their exact names, defaults and ranges, so `native.toml` and the launcher read them as before.
-  - Two areas the renderer hooks touch come later, the extra sliders of the in-game menu and the touch controls' help and HUD tracking. Until then a clearly marked stand-in does what the game does without them.
+  - Also moved: the **in-game menu extension** (Display/Advanced Graphics pages, sliders, options), and the **Android power code**: Thermal Guard, the performance hint, GPU clock watch, hot-thread pinning and the frame-wait hook. Their threads start when the game library loads, as before.
+  - Areas these hooks touch that come later: the touch controls (help text, weapon HUD, radar, layout editor), quick save text, the 64-player multiplayer layer and Sony controller extras. Until then a clearly marked stand-in does what the game does without them (the game's own behaviour).
+  - The port's log calls keep their 0.9 format next to 0.16's: in the game they are named `REX09LOG_*`, so the two logging systems never clash.
 - No phone tests are needed until the new build runs; then one test with a 10-minute report.
 
 **Thermal Guard acts when the phone limits the GPU** (December 28, 2026)

@@ -92,7 +92,7 @@ struct Budget {
     if (seen.size() >= limit) {
       if (!exhausted) {
         exhausted = true;
-        REXLOG_INFO("gta4-font-selection: point=limit kind={} limit={} coverage=partial", point,
+        REX09LOG_INFO("gta4-font-selection: point=limit kind={} limit={} coverage=partial", point,
                     limit);
       }
       return false;
@@ -173,13 +173,13 @@ const Atlas& Manifest(std::string_view profile, uint32_t logical) {
             item.faces.push_back(std::move(face));
           }
           item.valid = true;
-          REXLOG_INFO(
+          REX09LOG_INFO(
               "gta4-font-selection: point=atlas-manifest profile={} atlas={} path={} "
               "png-hash={:016X} alpha-source=renderer-atlas-load-log",
               profiles[p], name, item.file, item.png_hash);
         }
       } catch (const std::exception& error) {
-        REXLOG_WARN("gta4-font-selection: point=manifest-unavailable profile={} reason={}",
+        REX09LOG_WARN("gta4-font-selection: point=manifest-unavailable profile={} reason={}",
                     profiles[p], error.what());
       }
     }
@@ -230,7 +230,7 @@ void GTA4_FontSelectionTraceText(const PPCContext& ctx, uint8_t* base) {
   if (!texts.Take(fmt::format("{:08X}:{}:{}:{:016X}", caller, state.font, state.bank, hash), 384,
                   "text-submit"))
     return;
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-font-selection: point=text-submit event={} frame={} kind={} caller={:08X} "
       "channel={} state={:08X} font-id={} atlas=font{} bank={} owner={:08X} "
       "episode={} prefix-hash={:016X} prefix-bytes={} terminated={} text=\"{}\" "
@@ -254,7 +254,7 @@ extern "C" void sub_821F2ED0(PPCContext& ctx, uint8_t* base) {
                        128, "style-select"))
     return;
   const auto expected = policy::DecodeStyle(requested);
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-font-selection: point=style-select caller={:08X} requested={} font-id={} "
       "atlas=font{} bank={} policy-match={} evidence=post-retail-setter",
       caller, requested, state.font, policy::LogicalAtlas(state.font), policy::Bank(state.bank),
@@ -297,7 +297,7 @@ extern "C" void sub_821F1EE0(PPCContext& ctx, uint8_t* base) {
       font_sha = fallback ? "none" : candidate.sha;
       break;
     }
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-font-selection: point=glyph-dispatch event={} frame={} episode={} "
         "font-id={} atlas=font{} bank={} cell={} codepoint-byte={} symbol={} "
         "owner={:08X} profile-hint={} manifest-valid={} atlas-png-hash={:016X} "
@@ -316,7 +316,7 @@ void GTA4_FontSelectionTraceBinding(uint32_t logical, uint32_t owner, uint32_t t
   if (!bindings.Take(fmt::format("{}:{:08X}:{:08X}:{}", logical, owner, texture, stage), 128,
                      "texture-binding"))
     return;
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-font-selection: point=texture-binding glyph-event={} atlas=font{} "
       "owner={:08X} texture={:08X} stage={} evidence=actual-native-set-texture "
       "gpu-image-source=vector-font-capture-log",

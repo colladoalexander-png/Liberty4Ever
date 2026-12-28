@@ -2,6 +2,7 @@
 // sub_82223CF8, .6 sub_821F32B8/32F8/6E38, .4 DC constructors/executors,
 // and .0 sub_82146790. No game state, geometry, or command order is changed.
 #include "input/context_touch_context.h"
+#include <rex09/logging.h>
 
 namespace {
 struct HelpTraceConfig {
@@ -112,7 +113,7 @@ std::mutex g_help_dc_mutex;
 std::unordered_map<uint32_t, HelpBackground> g_help_dcs;
 void HelpIncomplete(std::string_view reason, uint64_t call, uint32_t dc = 0) {
   if (g_help_incomplete.fetch_add(1, std::memory_order_relaxed) < 64)
-    REXLOG_WARN("gta4-help-trace: point=incomplete call={} dc={:08X} reason={}", call, dc, reason);
+    REX09LOG_WARN("gta4-help-trace: point=incomplete call={} dc={:08X} reason={}", call, dc, reason);
 }
 const char* HelpChoiceSite(uint32_t caller) {
   switch (caller) {
@@ -159,7 +160,7 @@ void HelpConstructed(uint8_t* base, uint32_t dc, uint32_t caller,
     g_help_dcs[dc] = bg;
   }
   if (bg.sampled)
-    REXLOG_INFO("gta4-help-trace: point=background-built call={} bg={} frame={} "
+    REX09LOG_INFO("gta4-help-trace: point=background-built call={} bg={} frame={} "
                 "origin={} kind={} creator={:08X} dc={:08X} token={:08X} vtable={:08X} "
                 "color={:08X} alpha={} texture={:08X} payload={:016X}",
                 bg.call, bg.id, bg.frame, bg.origin, bg.kind, caller, dc, bg.token, bg.vtable,
@@ -190,7 +191,7 @@ void HelpExecute(PPCContext& ctx, uint8_t* base, uint32_t expected_vtable,
   auto* previous = g_help_execution;
   g_help_execution = &execution;
   if (bg.sampled)
-    REXLOG_INFO("gta4-help-trace: point=background-execute call={} bg={} "
+    REX09LOG_INFO("gta4-help-trace: point=background-execute call={} bg={} "
                 "build-frame={} execute-frame={} dc={:08X} kind={} origin={} "
                 "color={:08X} alpha={} finalized={}",
                 bg.call, bg.id, bg.frame, GetNativeLightSubmittedFrame(base), bg.dc,
@@ -198,7 +199,7 @@ void HelpExecute(PPCContext& ctx, uint8_t* base, uint32_t expected_vtable,
   original(ctx, base);
   g_help_execution = previous;
   if (bg.sampled)
-    REXLOG_INFO("gta4-help-trace: point=background-execute-end call={} bg={} "
+    REX09LOG_INFO("gta4-help-trace: point=background-execute-end call={} bg={} "
                 "native-accepted={} native-captured={} native-rejected={} gpu-verified=false",
                 bg.call, bg.id, execution.accepted, execution.captured, execution.rejected);
 }
@@ -212,13 +213,13 @@ void HelpImmediate(PPCContext& ctx, uint8_t* base, const char* kind, uint32_t co
   g_help_execution = &execution;
   const auto& bg = execution.background;
   if (bg.sampled)
-    REXLOG_INFO("gta4-help-trace: point=background-immediate call={} bg={} frame={} "
+    REX09LOG_INFO("gta4-help-trace: point=background-immediate call={} bg={} frame={} "
                 "kind={} origin={} caller={:08X} color={:08X} alpha={}",
                 bg.call, bg.id, bg.frame, kind, bg.origin, bg.caller, color, color >> 24);
   original(ctx, base);
   g_help_execution = previous;
   if (bg.sampled)
-    REXLOG_INFO("gta4-help-trace: point=background-execute-end call={} bg={} "
+    REX09LOG_INFO("gta4-help-trace: point=background-execute-end call={} bg={} "
                 "native-accepted={} native-captured={} native-rejected={} gpu-verified=false",
                 bg.call, bg.id, execution.accepted, execution.captured, execution.rejected);
 }
@@ -236,7 +237,7 @@ void GTA4_HelpTraceFinalize(uint8_t* base, uint32_t dc, uint32_t caller) {
   }
   ++g_help_call->finalized;
   if (bg.sampled)
-    REXLOG_INFO("gta4-help-trace: point=background-finalize call={} bg={} frame={} "
+    REX09LOG_INFO("gta4-help-trace: point=background-finalize call={} bg={} frame={} "
                 "dc={:08X} caller={:08X} position=before-original-length-finalizer",
                 bg.call, bg.id, GetNativeLightSubmittedFrame(base), dc, caller);
 }
@@ -253,7 +254,7 @@ void GTA4_HelpTraceNativeSubmission(uint32_t type, uint32_t device,
   else ++execution.rejected;
   const auto& bg = execution.background;
   if (bg.sampled)
-    REXLOG_INFO("gta4-help-trace: point=native-background-submit call={} bg={} "
+    REX09LOG_INFO("gta4-help-trace: point=native-background-submit call={} bg={} "
                 "frame={} device={:08X} type={} result={} gpu-verified=false",
                 bg.call, bg.id, GetNativeLightSubmittedFrame(execution.base), device, type,
                 captured ? "captured-not-submitted" : accepted ? "accepted" : "rejected");
@@ -271,7 +272,7 @@ void GTA4_HelpTraceTextSubmit(PPCContext& ctx, uint8_t* base,
   call.last_font_background = font.enabled != 0;
   const auto text = ReadHelpText(base, ctx.r5.u32);
   if (call.sample)
-    REXLOG_INFO("gta4-help-trace: point=text-submit call={} frame={} caller={:08X} "
+    REX09LOG_INFO("gta4-help-trace: point=text-submit call={} frame={} caller={:08X} "
                 "text={} text-hash={:016X} text-terminated={} position={:.7g},{:.7g} "
                 "font-state={:08X} font-valid={} font-bg-chosen={} font-bg-mode={} "
                 "font-bg-color={:08X} font-bg-alpha={} explicit-bg-before-text={} "
@@ -324,7 +325,7 @@ extern "C" void sub_82223CF8(PPCContext& ctx, uint8_t* base) {
   auto* previous = g_help_call;
   g_help_call = &call;
   if (call.sample)
-    REXLOG_INFO("gta4-help-trace: point=help-enter call={} frame={} object={:08X} "
+    REX09LOG_INFO("gta4-help-trace: point=help-enter call={} frame={} object={:08X} "
                 "thread={:08X} lane={} slot={} requested={} hour={} hour-override={} "
                 "effective-hour={} positive-gate-raw={} clock-gate-open={} style={} "
                 "help-state={} show-explicit-bg={} icon-request={}",
@@ -336,7 +337,7 @@ extern "C" void sub_82223CF8(PPCContext& ctx, uint8_t* base) {
                 LoadU8(base, call.object + 823), LoadU8(base, call.object + 1234));
   __imp__sub_82223CF8(ctx, base);
   if (call.sample)
-    REXLOG_INFO("gta4-help-trace: point=help-end call={} frame={} "
+    REX09LOG_INFO("gta4-help-trace: point=help-end call={} frame={} "
                 "text-submissions={} last-font-valid={} last-font-bg-chosen={} "
                 "bg-choice-calls={} bg-constructed={} bg-finalized={} bg-immediate={} "
                 "bg-emitted={} observation={} gpu-verified=false",
@@ -354,7 +355,7 @@ extern "C" void sub_821F32B8(PPCContext& ctx, uint8_t* base) {
   ++g_help_call->choices;
   const auto font = ReadHelpFont(ctx, base);
   if (g_help_call->sample)
-    REXLOG_INFO("gta4-help-trace: point=background-choice call={} frame={} caller={:08X} "
+    REX09LOG_INFO("gta4-help-trace: point=background-choice call={} frame={} caller={:08X} "
                 "site={} requested={} requested-mode={} font-valid={} applied={} applied-mode={}",
                 g_help_call->id, GetNativeLightSubmittedFrame(base), caller,
                 HelpChoiceSite(caller), enabled, mode, font.valid, font.enabled, font.mode);
@@ -363,7 +364,7 @@ extern "C" void sub_821F32F8(PPCContext& ctx, uint8_t* base) {
   const uint32_t color = ctx.r3.u32, caller = uint32_t(ctx.lr);
   __imp__sub_821F32F8(ctx, base);
   if (g_help_call && g_help_call->sample)
-    REXLOG_INFO("gta4-help-trace: point=background-color call={} frame={} "
+    REX09LOG_INFO("gta4-help-trace: point=background-color call={} frame={} "
                 "caller={:08X} color={:08X} alpha={}",
                 g_help_call->id, GetNativeLightSubmittedFrame(base), caller, color, color >> 24);
 }

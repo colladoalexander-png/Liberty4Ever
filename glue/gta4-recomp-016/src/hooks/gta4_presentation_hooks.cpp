@@ -86,7 +86,7 @@ void TraceStartup(uint8_t* base, const char* point, uint32_t caller) {
   if (index < policy::kMaxScreens &&
       GuestSpan(base, kDefinitions + index * policy::kScreenStride, 16))
     marker = REX_LOAD_U32(kDefinitions + index * policy::kScreenStride + policy::kMarkerOffset);
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-presentation: event={} point={} caller={:08X} skip={} active={} "
       "intro-pending={} screen={} marker={} count={}",
       event, point, caller, gta4::presentation::SkipIntroAtLaunch(), REX_LOAD_U8(kActive),
@@ -174,23 +174,23 @@ extern "C" void sub_82145968(PPCContext& ctx, uint8_t* base) {
   if (!count || count > policy::kMaxScreens ||
       !GuestSpan(base, kDefinitions, std::size_t{count} * policy::kScreenStride, true)) {
     if (Diagnostics())
-      REXLOG_WARN("gta4-presentation: point=skip-rejected reason=table-span count={}", count);
+      REX09LOG_WARN("gta4-presentation: point=skip-rejected reason=table-span count={}", count);
     return;
   }
   std::span<uint8_t> table(base + kDefinitions, std::size_t{count} * policy::kScreenStride);
   const auto plan = policy::CollapseIntro(table, count, true);
   if (Diagnostics()) {
     if (plan.status != policy::IntroStatus::kReady) {
-      REXLOG_WARN("gta4-presentation: point=skip-rejected reason=unsupported-layout count={}",
+      REX09LOG_WARN("gta4-presentation: point=skip-rejected reason=unsupported-layout count={}",
                   count);
     } else {
-      REXLOG_INFO(
+      REX09LOG_INFO(
           "gta4-presentation: point=skip-applied records={} prefix={} end-intro={} "
           "assets=unchanged markers=preserved",
           count, plan.prefix_count, plan.end_intro_index);
       for (uint32_t i = 0; i < plan.prefix_count; ++i) {
         const uint32_t row = kDefinitions + i * policy::kScreenStride;
-        REXLOG_INFO(
+        REX09LOG_INFO(
             "gta4-presentation: point=intro-record screen={} duration={} layers={} marker={} "
             "fade={}",
             i, REX_LOAD_U32(row), REX_LOAD_U32(row + 4), REX_LOAD_U32(row + 8),
@@ -251,7 +251,7 @@ extern "C" void sub_822CF300(PPCContext& ctx, uint8_t* base) {
   if (trace)
     last_composite = key;
   if (record_sample || record_change) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-presentation: point=composite episode={} disabled={} motion-blur={} caller={:08X} "
         "postfx={:08X} remap-eligible={} requested={} selected={} technique={:08X}",
         episode, disable, motion_blur, caller, postfx, valid, requested, selected, ctx.r5.u32);

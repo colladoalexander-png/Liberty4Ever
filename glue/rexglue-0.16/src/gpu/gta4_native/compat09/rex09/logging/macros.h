@@ -11,6 +11,13 @@
 
 #pragma once
 
+// Liberty4Ever: the game hooks build against 0.16 too, whose REXLOG_* macros
+// differ; they get these macros as REX09LOG_* (macros_game.h).
+#ifdef LIBERTY_REX09_NO_GLOBAL_NAMES
+#include <rex09/logging/macros_game.h>
+#else
+
+
 #include <rex09/diagnostics/policy.h>
 #include <rex09/logging/api.h>
 
@@ -174,3 +181,4 @@ REXLOG_DEFINE_CATEGORY(gpu)
 REXLOG_DEFINE_CATEGORY(krnl)
 REXLOG_DEFINE_CATEGORY(sys)
 REXLOG_DEFINE_CATEGORY(fs)
+#endif  // LIBERTY_REX09_NO_GLOBAL_NAMES

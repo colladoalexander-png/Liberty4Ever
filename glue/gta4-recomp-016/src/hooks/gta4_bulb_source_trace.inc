@@ -63,10 +63,10 @@ void TraceBulbCoronaBatch(uint8_t* base, std::string_view phase, uint64_t event)
   // Generated sub_822072D0 selects one of the queued counts with this index.
   const auto selector = LoadU32(base,0x82B307A4);
   if (selector > 1 || !BulbSourceReadable(base,0x82BAFA80,20)) {
-    REXLOG_INFO("gta4-bulb-source: point=corona-batch event={} phase={} selector={} state=unsupported",event,phase,selector);
+    REX09LOG_INFO("gta4-bulb-source: point=corona-batch event={} phase={} selector={} state=unsupported",event,phase,selector);
     return;
   }
-  REXLOG_INFO("gta4-bulb-source: point=corona-batch event={} phase={} guest-frame={} selector={} selected-count={} count0={} count1={} producer-count={} "
+  REX09LOG_INFO("gta4-bulb-source: point=corona-batch event={} phase={} guest-frame={} selector={} selected-count={} count0={} count1={} producer-count={} "
               "physical-contribution-not-measured=true",
               event,phase,BulbSourceGuestFrame(base),selector,LoadU32(base,0x82BAFA80+selector*4),
               LoadU32(base,0x82BAFA80),LoadU32(base,0x82BAFA84),LoadU32(base,0x82BAFA8C));
@@ -86,11 +86,11 @@ extern "C" void sub_822077D8(PPCContext& ctx, uint8_t* base) {
   BulbSourceObserverContext source{event,BulbSourceGuestFrame(base),ctx.r3.u32,ctx.r4.u32,0};
   auto* previous=g_bulb_source_observer;g_bulb_source_observer=&source;
   const auto position=BulbSourceFloats(base,source.transform+48,4);
-  REXLOG_INFO("gta4-bulb-source: point=entity-begin event={} guest-frame={} caller={:08X} object={:08X} transform={:08X} "
+  REX09LOG_INFO("gta4-bulb-source: point=entity-begin event={} guest-frame={} caller={:08X} object={:08X} transform={:08X} "
               "position={} input-scales={:.8g},{:.8g},{:.8g} r8={:08X} r9={:08X} r10={:08X}",
               event,source.frame,ctx.lr,source.object,source.transform,position,ctx.f1.f64,ctx.f2.f64,ctx.f3.f64,ctx.r8.u32,ctx.r9.u32,ctx.r10.u32);
   CallBulbSourceOriginalWithProvenance(ctx,base);
-  REXLOG_INFO("gta4-bulb-source: point=entity-end event={} guest-frame={} object={:08X} corona-queue-calls={} "
+  REX09LOG_INFO("gta4-bulb-source: point=entity-end event={} guest-frame={} object={:08X} corona-queue-calls={} "
               "no-corona-is-not-no-room-light=true",event,source.frame,source.object,source.queued);
   g_bulb_source_observer=previous;
 }
@@ -100,7 +100,7 @@ extern "C" void sub_82207118(PPCContext& ctx,uint8_t* base) {
   const auto scale_output=ctx.r5.u32;
   const auto caller=ctx.lr;
   __imp__sub_82207118(ctx,base);
-  REXLOG_INFO("gta4-bulb-source: point=source-selection event={} guest-frame={} caller={:08X} return={} output-scale={} "
+  REX09LOG_INFO("gta4-bulb-source: point=source-selection event={} guest-frame={} caller={:08X} return={} output-scale={} "
               "boolean-meaning=raw-original-result",
               source->event,source->frame,caller,ctx.r3.u32,BulbSourceFloats(base,scale_output,1));
 }
@@ -126,7 +126,7 @@ extern "C" void sub_82207008(PPCContext& ctx,uint8_t* base) {
   __imp__sub_82207008(ctx,base);
   const auto after=LoadU32(base,0x82BAFA8C);
   const bool advanced=before<768 && after==before+1;
-  REXLOG_INFO("gta4-bulb-source: point=corona-enqueue event={} source={} guest-frame={} caller={:08X} before={} after={} accepted={} "
+  REX09LOG_INFO("gta4-bulb-source: point=corona-enqueue event={} source={} guest-frame={} caller={:08X} before={} after={} accepted={} "
               "position={} rgb={},{},{} size={:.8g} attribute={:08X} details={} gpu-drawn=unknown",
               event,source?source->event:0,frame,caller,before,after,advanced,position,rgb[0],rgb[1],rgb[2],size,attribute,attributes);
 }

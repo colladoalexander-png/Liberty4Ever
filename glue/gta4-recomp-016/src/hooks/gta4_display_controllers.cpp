@@ -73,7 +73,7 @@ void InitializeFrontendAntiAliasingControllerLocked() {
   g_active_anti_aliasing_mode.store(resolved.mode, std::memory_order_release);
   g_anti_aliasing_controller_initialized.store(true, std::memory_order_release);
   const auto route = GetAntiAliasingRoute(resolved.mode);
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "GTA4AAPolicy owner=frontend event=initialize configured-raw={} legacy-msaa={} "
       "legacy-spatial={} unified={} configured={} active={} compatibility={} "
       "ignored-legacy-msaa={} route-fxaa={} route-smaa={} scene-samples={} ssaa-factor={}",
@@ -116,7 +116,7 @@ void InitializeFrontendHdrControllerLocked() {
   const bool transport_written = rex09::cvar::SetFlagByName(
       "vulkan_hdr", transport_enabled ? "true" : "false");
   if (!canonical_written || !marker_written || !transport_written) {
-    REXLOG_ERROR(
+    REX09LOG_ERROR(
         "GTA4HDRPolicy event=initialize-failed configured-raw={} legacy-vulkan-hdr={} "
         "resolved={} canonical-written={} marker-written={} transport-written={}",
         configured, legacy_vulkan_hdr, resolved_name, canonical_written, marker_written,
@@ -124,7 +124,7 @@ void InitializeFrontendHdrControllerLocked() {
   }
   g_configured_hdr_mode.store(resolved.mode, std::memory_order_release);
   g_hdr_controller_initialized.store(true, std::memory_order_release);
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "GTA4HDRPolicy event=initialize configured-raw={} legacy-vulkan-hdr={} unified={} "
       "configured={} compatibility={} transport={}",
       configured, legacy_vulkan_hdr, REXCVAR_GET(gta4_native_hdr_mode_unified), resolved_name,
@@ -143,7 +143,7 @@ bool ValidateSupersamplingSelection(
   auto* graphics = runtime ? runtime->graphics_system() : nullptr;
   auto* window = runtime ? runtime->display_window() : nullptr;
   if (!graphics || graphics->GetTitleCommandAbi(kTitleId) != kTitleCommandAbi || !window) {
-    REXLOG_ERROR(
+    REX09LOG_ERROR(
         "GTA4SSAA event=reject-selection factor={} reason=device-capabilities-unavailable",
         pixel_factor);
     return false;
@@ -165,7 +165,7 @@ bool ValidateSupersamplingSelection(
   if (!output_width || !output_height ||
       !graphics->ExecuteTitleCommand(kTitleId, kTitleCommandAbi, &command, sizeof(command),
                                      &capabilities, sizeof(capabilities))) {
-    REXLOG_ERROR(
+    REX09LOG_ERROR(
         "GTA4SSAA event=reject-selection factor={} output={}x{} "
         "reason=device-query-failed",
         pixel_factor, output_width, output_height);
@@ -175,13 +175,13 @@ bool ValidateSupersamplingSelection(
   const auto physical = CalculateSupersampledExtent(
       output_width, output_height, pixel_factor, capabilities.max_image_dimension_2d);
   if (!physical) {
-    REXLOG_ERROR(
+    REX09LOG_ERROR(
         "GTA4SSAA event=reject-selection factor={} output={}x{} max-dimension={} "
         "reason=physical-extent-unsupported",
         pixel_factor, output_width, output_height, capabilities.max_image_dimension_2d);
     return false;
   }
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "GTA4SSAA event=validate-selection factor={} logical={}x{} physical={}x{} "
       "max-dimension={}",
       pixel_factor, output_width, output_height, physical->width, physical->height,
@@ -210,7 +210,7 @@ std::string_view GetConfiguredHdrModeName() {
 bool SetConfiguredHdrMode(std::string_view value) {
   const auto requested = ParseHdrMode(value);
   if (!requested) {
-    REXLOG_ERROR("GTA4HDRPolicy event=reject requested={} reason=invalid-mode", value);
+    REX09LOG_ERROR("GTA4HDRPolicy event=reject requested={} reason=invalid-mode", value);
     return false;
   }
   std::lock_guard lock(g_hdr_controller_mutex);
@@ -222,11 +222,11 @@ bool SetConfiguredHdrMode(std::string_view value) {
       !rex09::cvar::SetFlagByName("gta4_native_hdr_mode", HdrModeName(*requested)) ||
       !rex09::cvar::SetFlagByName("vulkan_hdr",
                                 transport_enabled ? "true" : "false")) {
-    REXLOG_ERROR("GTA4HDRPolicy event=reject requested={} reason=cvar-write", value);
+    REX09LOG_ERROR("GTA4HDRPolicy event=reject requested={} reason=cvar-write", value);
     return false;
   }
   g_configured_hdr_mode.store(*requested, std::memory_order_release);
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "GTA4HDRPolicy event=set previous={} configured={} transport={} apply=live",
       HdrModeName(previous), HdrModeName(*requested), transport_enabled);
   return true;
@@ -258,22 +258,22 @@ std::string_view GetActiveAntiAliasingModeName() {
 AntiAliasingApplyResult SetConfiguredAntiAliasingMode(std::string_view value) {
   const auto requested = ParseAntiAliasingMode(value);
   if (!requested) {
-    REXLOG_ERROR("GTA4AAPolicy owner=frontend event=reject requested={}", value);
+    REX09LOG_ERROR("GTA4AAPolicy owner=frontend event=reject requested={}", value);
     return AntiAliasingApplyResult::kRejected;
   }
 
   if(UsesTemporalAntiAliasing(*requested)&&rex09::cvar::GetFlagByName("gpu_plugin")!="gta4-metal"){
-    REXLOG_WARN("GTA4AAPolicy: {} requires the Metal renderer",value);
+    REX09LOG_WARN("GTA4AAPolicy: {} requires the Metal renderer",value);
     return AntiAliasingApplyResult::kRejected;
   }
   if(rex09::cvar::GetFlagByName("gta4_native_upscaler")=="metalfx"&&*requested!=AntiAliasingMode::kMetalFxTaa){
-    REXLOG_WARN("GTA4AAPolicy: MetalFX upscaling includes temporal AA; select Native upscaling before changing AA");
+    REX09LOG_WARN("GTA4AAPolicy: MetalFX upscaling includes temporal AA; select Native upscaling before changing AA");
     return AntiAliasingApplyResult::kRejected;
   }
   const auto upscaler = rex09::cvar::GetFlagByName("gta4_native_upscaler");
   if ((upscaler == "fsr3" || upscaler == "dlss") &&
       (UsesSceneMsaa(*requested) || UsesSceneSupersampling(*requested))) {
-    REXLOG_WARN("GTA4AAPolicy: {} requires a single-sample scene; select Native upscaling before {}",
+    REX09LOG_WARN("GTA4AAPolicy: {} requires a single-sample scene; select Native upscaling before {}",
                 upscaler, value);
     return AntiAliasingApplyResult::kRejected;
   }
@@ -285,7 +285,7 @@ AntiAliasingApplyResult SetConfiguredAntiAliasingMode(std::string_view value) {
       g_configured_anti_aliasing_mode.load(std::memory_order_acquire);
   if (UsesSceneSupersampling(*requested) &&
       rex09::cvar::GetFlagByName("gta4_native_upscaler") != "native") {
-    REXLOG_ERROR(
+    REX09LOG_ERROR(
         "GTA4AAPolicy owner=frontend event=reject requested={} reason=upscaler-conflict "
         "upscaler={}",
         value, rex09::cvar::GetFlagByName("gta4_native_upscaler"));
@@ -297,7 +297,7 @@ AntiAliasingApplyResult SetConfiguredAntiAliasingMode(std::string_view value) {
   const bool apply_live = CanApplyAntiAliasingLive(active, *requested);
 
   if (!rex09::cvar::SetFlagByName("gta4_native_anti_aliasing_unified", "true")) {
-    REXLOG_ERROR("GTA4AAPolicy owner=frontend event=reject requested={} reason=unified-marker",
+    REX09LOG_ERROR("GTA4AAPolicy owner=frontend event=reject requested={} reason=unified-marker",
                  value);
     return AntiAliasingApplyResult::kRejected;
   }
@@ -311,7 +311,7 @@ AntiAliasingApplyResult SetConfiguredAntiAliasingMode(std::string_view value) {
     // SetFlagByName intentionally records a pending restart even if the value
     // already matches. The active renderer route remains latched separately.
     if (!rex09::cvar::SetFlagByName("gta4_native_msaa", legacy_scene_msaa)) {
-      REXLOG_ERROR(
+      REX09LOG_ERROR(
           "GTA4AAPolicy owner=frontend event=reject requested={} reason=restart-tracking",
           value);
       return AntiAliasingApplyResult::kRejected;
@@ -319,7 +319,7 @@ AntiAliasingApplyResult SetConfiguredAntiAliasingMode(std::string_view value) {
   }
   if (!rex09::cvar::SetFlagByName("gta4_native_anti_aliasing",
                                 AntiAliasingModeName(*requested))) {
-    REXLOG_ERROR("GTA4AAPolicy owner=frontend event=reject requested={} reason=canonical-cvar",
+    REX09LOG_ERROR("GTA4AAPolicy owner=frontend event=reject requested={} reason=canonical-cvar",
                  value);
     return AntiAliasingApplyResult::kRejected;
   }
@@ -331,7 +331,7 @@ AntiAliasingApplyResult SetConfiguredAntiAliasingMode(std::string_view value) {
   const AntiAliasingMode resulting_active =
       g_active_anti_aliasing_mode.load(std::memory_order_acquire);
   const auto route = GetAntiAliasingRoute(resulting_active);
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "GTA4AAPolicy owner=frontend event=set previous-configured={} requested={} active-before={} "
       "active-after={} apply={} route-fxaa={} route-smaa={} scene-samples={} ssaa-factor={}",
       AntiAliasingModeName(previous_configured), AntiAliasingModeName(*requested),

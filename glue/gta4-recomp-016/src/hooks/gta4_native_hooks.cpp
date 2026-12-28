@@ -719,7 +719,7 @@ void TraceNativeTitleLightSetup(uint8_t* base, uint32_t object, uint32_t caller,
   }
   const uint64_t sequence =
       g_native_title_light_event_sequence.fetch_add(1, std::memory_order_relaxed) + 1;
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-native-light-event: layer=title point=setup event={} sequence={} observation={} "
       "instance={:08X} object={:08X} caller={:08X} device={:08X} technique={:08X} "
       "flags={:08X} radius-bits={:08X} intensity-bits={:08X} auxiliary-bits={:08X}",
@@ -756,7 +756,7 @@ void TraceNativeTitleLightDraw(uint8_t* base, uint32_t object, uint32_t caller, 
   }
   const uint64_t sequence =
       g_native_title_light_event_sequence.fetch_add(1, std::memory_order_relaxed) + 1;
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-native-light-event: layer=title point=draw event={} sequence={} observation={} "
       "instance={:08X} object={:08X} caller={:08X} device={:08X} setup={:08X} "
       "technique={:08X} data={:08X},{:08X},{:08X},{:08X}",
@@ -871,7 +871,7 @@ bool BeginNativeLocalLightSelection(PPCContext& ctx, uint8_t* base) {
   }
 
   if (g_active_native_local_light_selection.light) {
-    REXLOG_WARN(
+    REX09LOG_WARN(
         "gta4-native-local-light: event=replaced light={:08X} technique={} variant={} "
         "caller={:08X} next-light={:08X}",
         g_active_native_local_light_selection.light,
@@ -918,7 +918,7 @@ bool BeginNativeLocalLightSelection(PPCContext& ctx, uint8_t* base) {
   if (changed) {
     const uint64_t sequence =
         g_native_local_light_selection_sequence.fetch_add(1, std::memory_order_relaxed) + 1;
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-local-light: event={} sequence={} observation={} light={:08X} "
         "record={:08X} technique={}:{} variant={} caller={:08X} type={} flags={:08X} "
         "radius-bits={:08X} parameter-bits={:08X},{:08X} textures={:08X},{:08X}",
@@ -1364,7 +1364,7 @@ void TraceNativeDeferredSelectorResolution(uint8_t* base, const PPCContext& ctx,
   trace->resolved_technique = ctx.r11.u32;
   trace->return_pass_count = ctx.r3.u32;
   const LightingContext& lighting = GetNativeLightingContext();
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-native-light-selector: point=resolution sequence={} frame={} occurrence={} "
       "record={:08X} source-function={:08X} selector-caller={:08X} caller={:08X} "
       "requested-selector={} requested-mode={} effect={:08X} material-index={} "
@@ -1390,7 +1390,7 @@ void TraceNativeDeferredSelectorPass(uint8_t* base, uint32_t caller) {
     return;
   }
   const LightingContext& lighting = GetNativeLightingContext();
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-native-light-selector: point=pass-apply sequence={} frame={} occurrence={} "
       "record={:08X} source-function={:08X} selector-caller={:08X} caller={:08X} "
       "requested-selector={} requested-mode={} effective-mode={} effective-technique={:08X} "
@@ -1507,7 +1507,7 @@ class ScopedNativeLightSubmissionTrace {
     if (!active_ || trace_.primary_copies) {
       return;
     }
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-light-producer: point=submit-no-primary-copy submission={} frame={} "
         "caller={:08X} source-r3={:08X} type={} flags-in={:08X} world-source-known={} "
         "entity={:08X} model={:08X} ordinal={} wrapper={:08X} attribute={:08X} "
@@ -1541,7 +1541,7 @@ void TraceNativePrimaryLightAdmission(uint8_t* base, uint32_t caller, uint32_t d
   // slot, not a persistent identity. Log the observed arena, never a fabricated
   // generation. Publication to the consumer occurs separately in sub_822B3698.
   const auto& world = submission.world;
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-native-light-producer: point=primary-admit sequence={} submission={} frame={} "
       "caller={:08X} admission={} record={:08X} candidate={:08X} producer-base={:08X} "
       "producer-arena={} source-caller={:08X} source-r3={:08X} type={} flags-in={:08X} "
@@ -1710,7 +1710,7 @@ void LogNativeLocalLightCandidateTransition(const NativeLocalLightLoopFrame& fra
   if (!changed) {
     return;
   }
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-native-local-light: point=candidate event={} sequence={} frame={} loop={} "
       "source={} instance={:08X} ordinal={} outcome={}:previous={} type={} flags={:08X} "
       "index={:08X} object={:08X} position={:08X},{:08X},{:08X} "
@@ -1734,7 +1734,7 @@ void FinishNativeLocalLightLoop(NativeLocalLightLoopFrame& frame) {
     SetNativeLightTraceContext(context.previous_context);
     SetNativeLightTraceTechnique(context.previous_technique);
     SetNativeLightTraceMode(context.previous_mode);
-    REXLOG_WARN(
+    REX09LOG_WARN(
         "gta4-native-local-light: point=context-recovery sequence={} frame={} loop={} "
         "instance={:08X} begin-caller={:08X}",
         g_native_title_light_event_sequence.fetch_add(1, std::memory_order_relaxed) + 1,
@@ -1768,7 +1768,7 @@ void FinishNativeLocalLightLoop(NativeLocalLightLoopFrame& frame) {
     }
   }
   if (changed) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-local-light: point=loop-summary event={} sequence={} frame={} loop={} "
         "caller={:08X} args={:08X},{:08X},{:08X},{:08X} "
         "primary={:08X}:{} secondary={:08X}:{} buckets={} candidates={} selected={} "
@@ -1960,7 +1960,7 @@ void TraceNativeApartmentBulbClassifier(uint8_t* base, PPCContext& ctx) {
   const char* const stage =
       caller == 0x822B13A4 || caller == 0x822B13C0 ? "stencil" : "accumulation";
 
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-native-light-classifier: event={} sequence={} frame={} bulb={} "
       "instance={:08X} stage={} branch={} caller={:08X} technique={}:{} mode={} "
       "flags={:08X} bits=10:{},20:{},40:{},80:{},100:{},200:{},400:{} "
@@ -2028,7 +2028,7 @@ void TraceNativeApartmentBulbSource(uint8_t* base, PPCContext& ctx) {
     return;
   }
 
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-native-light-source: event={} sequence={} frame={} bulb={} instance={:08X} "
       "caller={:08X} owner-r3={:08X} owner-vtable={:08X} owner-flags={:08X} "
       "owner-bit-00100000={} type-r4={} flags-in-r5={:08X} "
@@ -2105,7 +2105,7 @@ void TraceNativeApartmentBulbConstruction(uint8_t* base, uint32_t caller, uint32
           : 0;
   const uint32_t source_word0 = source_record ? LoadU32(base, source_record) : 0;
   const uint32_t source_word1 = source_record ? LoadU32(base, source_record + 4) : 0;
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-native-light-construction: event={} sequence={} frame={} bulb={} "
       "instance={:08X} caller={:08X} destination={:08X} type={}:written={} "
       "flags={:08X}:written={:08X} bits=10:{},20:{},40:{},80:{},100:{},200:{},400:{} "
@@ -2173,7 +2173,7 @@ void TraceNativeLocalLightTechniqueBegin(uint8_t* base, PPCContext& ctx) {
       }
     }
     if (changed) {
-      REXLOG_INFO(
+      REX09LOG_INFO(
           "gta4-native-local-light: point=technique-begin event={} sequence={} frame={} "
           "loop={} source={} label={} instance={:08X} caller={:08X} "
           "technique={}:{} mode={} previous-technique={} previous-mode={} context-depth={}",
@@ -2217,7 +2217,7 @@ void TraceNativeLocalLightTechniqueEnd(uint8_t* base, uint32_t caller) {
   SetNativeLightTraceTechnique(context.previous_technique);
   SetNativeLightTraceMode(context.previous_mode);
   if (IsNativeLightTraceDetailEnabled()) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-local-light: point=technique-end sequence={} frame={} instance={:08X} "
         "begin-caller={:08X} end-caller={:08X} context-depth={}",
         g_native_title_light_event_sequence.fetch_add(1, std::memory_order_relaxed) + 1,
@@ -2238,7 +2238,7 @@ void MarkNativeLocalLightBranch(uint8_t* base, PPCContext& ctx, uint32_t caller,
       ++frame->visibility_rejections;
     }
   }
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-native-local-light: point=skip-branch sequence={} frame={} loop={} source={} "
       "instance={:08X} caller={:08X} reason={}",
       g_native_title_light_event_sequence.fetch_add(1, std::memory_order_relaxed) + 1,
@@ -2254,7 +2254,7 @@ void TraceNativeLocalLightShadowUnavailable(uint8_t* base, PPCContext& ctx, uint
   if (NativeLocalLightLoopFrame* frame = FindNativeLocalLightLoopFrame(site.kind)) {
     ++frame->shadow_unavailable;
   }
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-native-local-light: point=branch sequence={} frame={} loop={} source={} "
       "instance={:08X} caller={:08X} result=shadow-unavailable-fallback",
       g_native_title_light_event_sequence.fetch_add(1, std::memory_order_relaxed) + 1,
@@ -2693,7 +2693,7 @@ SupersampledExtent GetNativePrimaryPhysicalExtent(uint32_t logical_width, uint32
     return *physical;
   }
 
-  REXLOG_ERROR(
+  REX09LOG_ERROR(
       "GTA4SSAA event=reject-resource factor={} logical={}x{} "
       "reason=physical-extent-overflow",
       pixel_factor, logical_width, logical_height);
@@ -2729,7 +2729,7 @@ void ApplyShadowDistanceScale(uint8_t* base) {
           kShadowQualityTable + context * kShadowQualityContextStride + kShadowQualityRangeOffset;
       const float range = std::bit_cast<float>(LoadU32(base, address));
       if (!std::isfinite(range) || range <= 0.0f) {
-        REXLOG_WARN(
+        REX09LOG_WARN(
             "gta4-native-quality: shadow context is not initialized context={} "
             "address={:08X} value={}; leaving ranges unchanged",
             context, address, range);
@@ -2743,7 +2743,7 @@ void ApplyShadowDistanceScale(uint8_t* base) {
 
   std::array<float, kNativeShadowContextCount> scaled_ranges{};
   if (!CalculateNativeShadowRanges(original_ranges, configured_scale, scaled_ranges)) {
-    REXLOG_WARN(
+    REX09LOG_WARN(
         "gta4-native-quality: invalid shadow distance multiplier={} or scaled range; "
         "leaving both contexts unchanged",
         configured_scale);
@@ -2758,7 +2758,7 @@ void ApplyShadowDistanceScale(uint8_t* base) {
   static std::atomic<uint64_t> override_count{0};
   const uint64_t override = NextNativeHookDiagnosticCall(override_count);
   if (ShouldLogNativeHookCall(override)) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-quality: shadow distance #{} multiplier={} context0={} -> {} "
         "context1={} -> {}",
         override, configured_scale, original_ranges.front(), scaled_ranges.front(),
@@ -2878,7 +2878,7 @@ NativeResolutionOverride GetNativeResolutionOverride(uint32_t requested_width,
       effective_ssaa_factor = requested_ssaa_factor;
       static std::atomic<bool> logged_ssaa_activation{false};
       if (!logged_ssaa_activation.exchange(true)) {
-        REXLOG_INFO(
+        REX09LOG_INFO(
             "GTA4SSAA event=activate factor={} logical={}x{} physical={}x{} "
             "max-dimension={}",
             requested_ssaa_factor, result.display_width, result.display_height, physical->width,
@@ -2887,7 +2887,7 @@ NativeResolutionOverride GetNativeResolutionOverride(uint32_t requested_width,
     } else {
       static std::atomic<bool> logged_ssaa_rejection{false};
       if (!logged_ssaa_rejection.exchange(true)) {
-        REXLOG_ERROR(
+        REX09LOG_ERROR(
             "GTA4SSAA event=reject-runtime factor={} logical={}x{} max-dimension={} "
             "reason=physical-extent-unsupported",
             requested_ssaa_factor, result.display_width, result.display_height, maximum_dimension);
@@ -2929,28 +2929,28 @@ NativeResolutionOverride GetNativeResolutionOverride(uint32_t requested_width,
     }
     static std::atomic<uint32_t> temporal_extent_logs{0};
     if (temporal_extent_logs.fetch_add(1, std::memory_order_relaxed) < 8) {
-      REXLOG_INFO("gta4-temporal-upscaler: requested={} quality={} ready={} status={} render={}x{} output={}x{}",
+      REX09LOG_INFO("gta4-temporal-upscaler: requested={} quality={} ready={} status={} render={}x{} output={}x{}",
           selected_upscaler, rex09::cvar::GetFlagByName("gta4_temporal_upscaler_quality"), ready,
           uint32_t(temporal.status), result.width, result.height, result.display_width, result.display_height);
-      if (!ready) REXLOG_WARN("{} is unavailable for this scene/backend; rendering at native resolution", selected_upscaler);
+      if (!ready) REX09LOG_WARN("{} is unavailable for this scene/backend; rendering at native resolution", selected_upscaler);
     }
   }
   if(metalfx_requested){
     static std::atomic<uint32_t> metalfx_extent_logs{0};
-    if(metalfx_extent_logs.fetch_add(1)<8)REXLOG_INFO("gta4-metalfx-upscaler: quality={} selection={} input={}x{} output={}x{}",REXCVAR_GET(gta4_fsr1_quality),uint32_t(upscaling.selection),result.width,result.height,result.display_width,result.display_height);
+    if(metalfx_extent_logs.fetch_add(1)<8)REX09LOG_INFO("gta4-metalfx-upscaler: quality={} selection={} input={}x{} output={}x{}",REXCVAR_GET(gta4_fsr1_quality),uint32_t(upscaling.selection),result.width,result.height,result.display_width,result.display_height);
   }
   if (fsr1_requested) {
     static std::atomic<uint32_t> logged_upscaling{0};
     if (logged_upscaling.fetch_add(1, std::memory_order_relaxed) < 8) {
-      REXLOG_INFO("gta4-native-upscaler: quality={} selection={} render={}x{} display={}x{} hdr={} perceptual-before-hdr={}",
+      REX09LOG_INFO("gta4-native-upscaler: quality={} selection={} render={}x{} display={}x{} hdr={} perceptual-before-hdr={}",
           REXCVAR_GET(gta4_fsr1_quality), uint32_t(upscaling.selection), result.width, result.height,
           result.display_width, result.display_height, hdr_requested, perceptual_before_hdr);
       if (upscaling.selection == Fsr1Selection::kAdjustedQuality)
-        REXLOG_INFO("gta4-native-upscaler: selected the next compatible FSR scale above the validated scene floor");
+        REX09LOG_INFO("gta4-native-upscaler: selected the next compatible FSR scale above the validated scene floor");
       else if (upscaling.selection == Fsr1Selection::kHdrInputUnsupported)
-        REXLOG_WARN("gta4-native-upscaler: active backend converts to HDR before upscaling; using native resolution");
+        REX09LOG_WARN("gta4-native-upscaler: active backend converts to HDR before upscaling; using native resolution");
       else if (upscaling.selection == Fsr1Selection::kBelowRenderFloor)
-        REXLOG_WARN("gta4-native-upscaler: FSR1 input would fall below the validated 640x360 scene floor; using native resolution");
+        REX09LOG_WARN("gta4-native-upscaler: FSR1 input would fall below the validated 640x360 scene floor; using native resolution");
     }
   }
   {
@@ -3026,7 +3026,7 @@ void PatchNativeDisplayResourceDimensions(uint8_t* base, uint32_t resource, uint
                                           uint32_t height, uint32_t return_address,
                                           const char* resource_kind, bool texture_layout) {
   if (!resource) {
-    REXLOG_ERROR("gta4-native-resolution: {} construction failed caller={:08X} requested={}x{}",
+    REX09LOG_ERROR("gta4-native-resolution: {} construction failed caller={:08X} requested={}x{}",
                  resource_kind, return_address, width, height);
     return;
   }
@@ -3047,7 +3047,7 @@ void PatchNativeDisplayResourceDimensions(uint8_t* base, uint32_t resource, uint
   static std::atomic<uint64_t> patch_count{0};
   const uint64_t patch = NextNativeHookDiagnosticCall(patch_count);
   if (ShouldLogNativeHookCall(patch)) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-resolution: {} descriptor #{} caller={:08X} resource={:08X} "
         "requested={}x{} backing={}x{} packed={:08X}->{:08X}",
         resource_kind, patch, return_address, resource, width, height,
@@ -3214,7 +3214,7 @@ void TraceNativePackedDepthAliasSetup(uint8_t* base, uint64_t setup, const char*
     // uses the factory's slot +40 with r4=0 (return 0x824F49D4); the GBufferZ
     // fields below are only a comparison for that alias, not a source claim.
     const bool source_is_gbuffer_z = alias_global == kDeferredPackedDepthAliasGlobals.front();
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-light-producer: point=packed-depth-alias phase={} event={} setup={} "
         "submitted-frame={} source-pc=824F4730 caller={:08X} alias-constructor-return={:08X} "
         "mode={} target={}x{} alias-global={:08X} wrapper={:08X} vtable={:08X} "
@@ -3356,7 +3356,7 @@ bool CaptureNativeCommand(const Command& command) {
           captured.draw_snapshot.shader_constants.data() + kReplayVertexTransformSnapshotOffset,
           kReplayVertexTransformConstantsSize);
       captured.capture_transform = CaptureSnapshotVertexTransform(captured.draw_snapshot);
-      REXLOG_INFO(
+      REX09LOG_INFO(
           "gta4-native-cause: point=cached-draw-capture frame={} build={:08X} "
           "ordinal={} selector={:08X} device={:08X} caller={:08X} draw={} "
           "primitive={} base={} start={} indices={} vs-handle={:08X} "
@@ -3428,7 +3428,7 @@ bool SubmitNativeCommand(const Command& command) {
       static std::atomic<uint64_t> rejection_count{0};
       const uint64_t count = NextNativeHookDiagnosticCall(rejection_count);
       if (ShouldLogNativeHookCall(count)) {
-        REXLOG_WARN("gta4-native-hook: rejected command #{} type={} size={}", count,
+        REX09LOG_WARN("gta4-native-hook: rejected command #{} type={} size={}", count,
                     uint32_t(command.header.type), sizeof(command));
       }
     }
@@ -3575,7 +3575,7 @@ void SubmitEnvironmentalData(uint8_t* base, uint32_t device, uint32_t postfx) {
     static std::atomic<uint64_t> rejection_count{0};
     const uint64_t count = NextNativeHookDiagnosticCall(rejection_count);
     if (ShouldLogNativeHookCall(count)) {
-      REXLOG_WARN("gta4-native-environment: rejected snapshot #{} sequence={} valid={:016X}", count,
+      REX09LOG_WARN("gta4-native-environment: rejected snapshot #{} sequence={} valid={:016X}", count,
                   command.data.source_sequence, command.data.valid_fields);
     }
   }
@@ -3673,7 +3673,7 @@ void DumpXenosShaderContainer(uint8_t* base, uint32_t shader_container, uint32_t
   std::error_code error;
   std::filesystem::create_directories(target_directory, error);
   if (error) {
-    REXLOG_ERROR("GTA IV shader dump: failed to create '{}': {}", target_directory.string(),
+    REX09LOG_ERROR("GTA IV shader dump: failed to create '{}': {}", target_directory.string(),
                  error.message());
     return;
   }
@@ -3689,7 +3689,7 @@ void DumpXenosShaderContainer(uint8_t* base, uint32_t shader_container, uint32_t
   temporary_path += ".tmp";
   FILE* output = std::fopen(temporary_path.string().c_str(), "wb");
   if (!output) {
-    REXLOG_ERROR("GTA IV shader dump: failed to open '{}'", temporary_path.string());
+    REX09LOG_ERROR("GTA IV shader dump: failed to open '{}'", temporary_path.string());
     return;
   }
 
@@ -3698,14 +3698,14 @@ void DumpXenosShaderContainer(uint8_t* base, uint32_t shader_container, uint32_t
   const bool close_succeeded = std::fclose(output) == 0;
   if (bytes_written != total_size || !close_succeeded) {
     std::filesystem::remove(temporary_path, error);
-    REXLOG_ERROR("GTA IV shader dump: incomplete write for {:016X}", hash);
+    REX09LOG_ERROR("GTA IV shader dump: incomplete write for {:016X}", hash);
     return;
   }
 
   std::filesystem::rename(temporary_path, output_path, error);
   if (error) {
     std::filesystem::remove(temporary_path, error);
-    REXLOG_ERROR("GTA IV shader dump: failed to publish '{}'", output_path.string());
+    REX09LOG_ERROR("GTA IV shader dump: failed to publish '{}'", output_path.string());
   }
 }
 
@@ -3879,7 +3879,7 @@ bool SubmitNativeVertexDeclaration(uint8_t* base, uint32_t device, uint32_t decl
           "{}s{}+{} type={:08X} method={} usage={}/{}", index ? ", " : "", element.stream,
           element.offset, element.type, element.method, element.usage, element.usage_index);
     }
-    REXLOG_INFO("gta4-native-vertex-declaration: handle={:08X} elements={} maximum-stream={} [{}]",
+    REX09LOG_INFO("gta4-native-vertex-declaration: handle={:08X} elements={} maximum-stream={} [{}]",
                 declaration, element_count, maximum_stream, elements_summary);
   }
   SubmitNativeCommand(command);
@@ -4018,7 +4018,7 @@ bool SubmitCapturedNativeCommand(PPCContext& ctx, uint8_t* base, uint32_t device
     if (!trace_gbuffer_replay) {
       return;
     }
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-cause: point={} frame={} capture-frame={} "
         "build={:08X} command-list={:08X} capture-ordinal={} "
         "replay-ordinal={} selector={:08X} replay-mask={:08X} "
@@ -4394,7 +4394,7 @@ extern "C" void sub_82A42168(PPCContext& ctx, uint8_t* base) {
     source_hash = XXH3_64bits(GuestPointer(base, source), size_t(register_count) * 16);
   }
   const uint32_t submitted_frame = LoadU32(base, device + kSubmittedFrameOffset);
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-native-cause: point=vertex-constant-producer frame={} ordinal={} "
       "bad-ordinal={} caller={:08X} device={:08X} first={} count={} "
       "source={:08X} source-hash={:016X} known-offscreen={} "
@@ -4432,7 +4432,7 @@ void LogKnownOffscreenTransformBoundary(std::string_view point, const PPCContext
       XXH3_64bits(GuestPointer(base, device + kReplayVertexTransformConstantsOffset),
                   kReplayVertexTransformConstantsSize);
   const NativeShaderBindingDiagnosticState bindings = CaptureNativeShaderBindings(device);
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-native-cause: point={} frame={} caller={:08X} object={:08X} "
       "device={:08X} args={:08X},{:08X},{:08X},{:08X},{:08X} "
       "vs-handle={:08X} ps-handle={:08X} vdecl={:08X} ib={:08X} "
@@ -4466,7 +4466,7 @@ void LogKnownOffscreenTransformTransition(std::string_view point, uint8_t* base,
   }
   const uint64_t before_hash = XXH3_64bits(before.data(), sizeof(before));
   const uint64_t after_hash = XXH3_64bits(after.data(), sizeof(after));
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-native-cause: point={} frame={} caller={:08X} object={:08X} "
       "device={:08X} args={:08X},{:08X},{:08X},{:08X},{:08X} "
       "before-known={} after-known={} changed={} "
@@ -4621,7 +4621,7 @@ extern "C" void sub_828BD250(PPCContext& ctx, uint8_t* base) {
     return;
   }
   const uint64_t source_hash = XXH3_64bits(source_matrix.data(), sizeof(source_matrix));
-  REXLOG_INFO(
+  REX09LOG_INFO(
       "gta4-native-cause: point=offscreen-transition-matrix-setter-source "
       "frame={} caller={:08X} state={:08X} source={:08X} "
       "source-transform={:016X} "
@@ -4717,7 +4717,7 @@ extern "C" void sub_822CD0E0(PPCContext& ctx, uint8_t* base) {
   __imp__sub_822CD0E0(ctx, base);
   if (trace) {
     const CloudGuestStateSnapshot after = CaptureCloudGuestState(base);
-    REXLOG_WARN("gta4-native-cloud: point=guest-publish seq={} before=[{}] after=[{}]", trace,
+    REX09LOG_WARN("gta4-native-cloud: point=guest-publish seq={} before=[{}] after=[{}]", trace,
                 FormatCloudGuestState(before), FormatCloudGuestState(after));
   }
 }
@@ -4736,7 +4736,7 @@ extern "C" void sub_82521D10(PPCContext& ctx, uint8_t* base) {
   __imp__sub_82521D10(ctx, base);
   if (trace) {
     const CloudGuestStateSnapshot after = CaptureCloudGuestState(base);
-    REXLOG_WARN(
+    REX09LOG_WARN(
         "gta4-native-cloud: point=guest-phase seq={} "
         "clock={:08X},{:08X},{:08X},{:08X},{:08X},{:08X} "
         "before=[{}] after=[{}]",
@@ -4762,7 +4762,7 @@ extern "C" void sub_8266F7D8(PPCContext& ctx, uint8_t* base) {
   if (trace) {
     const CloudGuestStateSnapshot after = CaptureCloudGuestState(base);
     const CloudProceduralSnapshot procedural_after = CaptureCloudProceduralState(base);
-    REXLOG_WARN(
+    REX09LOG_WARN(
         "gta4-native-cloud: point=guest-exec seq={} tod={:.9g} args={},{},{} "
         "before=[{}] after=[{}] proc-before=[{}] proc-after=[{}]",
         trace, time_of_day, argument_4, argument_5, argument_6, FormatCloudGuestState(before),
@@ -4900,7 +4900,7 @@ extern "C" void sub_821F1670(PPCContext& ctx, uint8_t* base) {
       REXCVAR_QUERY(bool, gta4_trace_vector_fonts)) {
     const uint64_t trace = ++g_vector_font_rectangle_trace_count;
     if (trace <= 32) {
-      REXLOG_INFO(
+      REX09LOG_INFO(
           "gta4-native-font-debug: rectangle #{} object={:08X} lr={:08X} extent={}x{} "
           "input={:08X},{:08X},{:08X},{:08X} snapped={:08X},{:08X},{:08X},{:08X} "
           "retail-output={:08X},{:08X},{:08X},{:08X}",
@@ -4932,7 +4932,7 @@ extern "C" void sub_82270A08(PPCContext& ctx, uint8_t* base) {
     effective_base_size = std::max(effective_base_size, kOriginalShadowMapBaseSize);
   } else {
     effective_base_size = kOriginalShadowMapBaseSize;
-    REXLOG_WARN(
+    REX09LOG_WARN(
         "gta4-native-quality: unable to query Vulkan image limits; using stock shadow base {}",
         effective_base_size);
   }
@@ -4941,7 +4941,7 @@ extern "C" void sub_82270A08(PPCContext& ctx, uint8_t* base) {
   static std::atomic<uint64_t> override_count{0};
   const uint64_t override = NextNativeHookDiagnosticCall(override_count);
   if (ShouldLogNativeHookCall(override)) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-quality: shadow map base #{} stock={} configured={} effective={} "
         "maxImageDimension2D={}",
         override, kOriginalShadowMapBaseSize, configured_base_size, effective_base_size,
@@ -4981,7 +4981,7 @@ extern "C" void sub_824F3418(PPCContext& ctx, uint8_t* base) {
     static std::atomic<uint64_t> fallback_count{0};
     const uint64_t fallback = NextNativeHookDiagnosticCall(fallback_count);
     if (ShouldLogNativeHookCall(fallback)) {
-      REXLOG_INFO(
+      REX09LOG_INFO(
           "gta4-native-quality: highest LOD unavailable #{} drawable={:08X}; "
           "preserving the game's resident fallback",
           fallback, ctx.r4.u32);
@@ -5000,7 +5000,7 @@ extern "C" void sub_824F3418(PPCContext& ctx, uint8_t* base) {
   static std::atomic<uint64_t> forced_count{0};
   const uint64_t forced = NextNativeHookDiagnosticCall(forced_count);
   if (ShouldLogNativeHookCall(forced)) {
-    REXLOG_INFO("gta4-native-quality: selected highest resident LOD #{} drawable={:08X}", forced,
+    REX09LOG_INFO("gta4-native-quality: selected highest resident LOD #{} drawable={:08X}", forced,
                 ctx.r4.u32);
   }
 }
@@ -5035,7 +5035,7 @@ extern "C" void sub_821DFFE8(PPCContext& ctx, uint8_t* base) {
   static std::atomic<uint64_t> override_count{0};
   const uint64_t override = NextNativeHookDiagnosticCall(override_count);
   if (ShouldLogNativeHookCall(override)) {
-    REXLOG_INFO("gta4-native-quality: draw distance #{} configured={} engine-input={} published={}",
+    REX09LOG_INFO("gta4-native-quality: draw distance #{} configured={} engine-input={} published={}",
                 override, configured_scale, effective_scale,
                 std::bit_cast<float>(LoadU32(base, kDistanceScaleOutputGlobal)));
   }
@@ -5053,7 +5053,7 @@ extern "C" void sub_8247E4C0(PPCContext& ctx, uint8_t* base) {
   static std::atomic<uint64_t> override_count{0};
   const uint64_t override = NextNativeHookDiagnosticCall(override_count);
   if (ShouldLogNativeHookCall(override)) {
-    REXLOG_INFO("gta4-native-quality: drawable reference limit #{} {} -> {}", override,
+    REX09LOG_INFO("gta4-native-quality: drawable reference limit #{} {} -> {}", override,
                 kOriginalDrawableReferenceLimit, configured_limit);
   }
 
@@ -5067,7 +5067,7 @@ extern "C" void sub_828C01E0(PPCContext& ctx, uint8_t* base) {
   }
 
   if (g_active_native_capture.active) {
-    REXLOG_WARN("gta4-native-cache: replacing unfinished build object={:08X} commands={}",
+    REX09LOG_WARN("gta4-native-cache: replacing unfinished build object={:08X} commands={}",
                 g_active_native_capture.build_object, g_active_native_capture.commands.size());
   }
   g_active_native_capture = {};
@@ -5104,11 +5104,11 @@ extern "C" void sub_828C0338(PPCContext& ctx, uint8_t* base) {
     static std::atomic<uint64_t> publish_count{0};
     const uint64_t publish = NextNativeHookDiagnosticCall(publish_count);
     if (ShouldLogNativeHookCall(publish)) {
-      REXLOG_INFO("gta4-native-cache: publish #{} build={:08X} command-list={:08X} commands={}",
+      REX09LOG_INFO("gta4-native-cache: publish #{} build={:08X} command-list={:08X} commands={}",
                   publish, build_object, command_list, command_count);
     }
   } else {
-    REXLOG_WARN("gta4-native-cache: build={:08X} finalized without command-list; commands={}",
+    REX09LOG_WARN("gta4-native-cache: build={:08X} finalized without command-list; commands={}",
                 build_object, commands.size());
   }
 }
@@ -5150,7 +5150,7 @@ extern "C" void sub_82A47E28(PPCContext& ctx, uint8_t* base) {
   static std::atomic<uint64_t> replay_count{0};
   const uint64_t replay = NextNativeHookDiagnosticCall(replay_count);
   if (ShouldLogNativeHookCall(replay) || !found || selected_count != submitted_count) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-cache: replay #{} command-list={:08X} device={:08X} mask={:08X} "
         "found={} selected={} submitted={} capture={}",
         replay, command_list, device, replay_mask, found, selected_count, submitted_count,
@@ -5327,7 +5327,7 @@ extern "C" void sub_82A3B540(PPCContext& ctx, uint8_t* base) {
   StoreU32(base, device + 10440, packed_bottom_right);
 }
 
-#define SHADOW_TRACE(...) REXLOG_WARN(__VA_ARGS__)
+#define SHADOW_TRACE(...) REX09LOG_WARN(__VA_ARGS__)
 // Diagnostics: how the six render targets made by the shadow initializer
 // (sub_82270A08) are bound, cleared, resolved and sampled, for N frames.
 REXCVAR_DEFINE_UINT32(gta4_trace_shadow_targets, 0, "GTA IV/Diagnostics",
@@ -5464,7 +5464,7 @@ extern "C" void sub_828DA250(PPCContext& ctx, uint8_t* base) {
        depth_surface != g_last_title_depth_surface)) {
     static std::atomic<uint64_t> transition_count{0};
     const uint64_t transition = NextNativeHookDiagnosticCall(transition_count);
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-architecture: point=title-target-bind transition={} caller={:08X} "
         "owner={:08X} slot={} color-wrapper={:08X} color-role={} color-surface={:08X} "
         "depth-enabled={} depth-wrapper={:08X} depth-role={} depth-surface={:08X} "
@@ -5701,7 +5701,7 @@ extern "C" void sub_828E0048(PPCContext& ctx, uint8_t* base) {
       REXCVAR_QUERY(bool, gta4_trace_vector_fonts)) {
     const uint64_t trace = ++g_vector_font_owner_trace_count;
     if (trace <= 64) {
-      REXLOG_INFO(
+      REX09LOG_INFO(
           "gta4-native-font-debug: owner-bind #{} font={} outer-stage={} owner={:08X} "
           "lr={:08X} live-slots=font1:{:08X},font3:{:08X},font2:{:08X}",
           trace, logical_font_id, ctx.r3.u32, resource_owner, uint32_t(ctx.lr),
@@ -5773,7 +5773,7 @@ extern "C" void sub_82A44B78(PPCContext& ctx, uint8_t* base) {
       REXCVAR_QUERY(bool, gta4_trace_vector_fonts)) {
     const uint64_t trace = ++g_vector_font_texture_trace_count;
     if (trace <= 64) {
-      REXLOG_INFO(
+      REX09LOG_INFO(
           "gta4-native-font-debug: texture-bind #{} font={} owner={:08X} "
           "outer-stage={} device={:08X} stage={} texture={:08X} previous={:08X} "
           "descriptor={:08X},{:08X},{:08X},{:08X},{:08X},{:08X} "
@@ -5910,7 +5910,7 @@ extern "C" void sub_82A3DAB0(PPCContext& ctx, uint8_t* base) {
 
   const uint64_t call = g_indexed_draw_invocation_id.fetch_add(1, std::memory_order_relaxed) + 1;
   if (ShouldLogNativeHookCall(call)) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-hook: DrawPrimitiveUPBegin #{} lr={:08X} device={:08X} primitive={} "
         "vertices={} stride={}",
         call, ctx.lr, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32);
@@ -5961,7 +5961,7 @@ extern "C" void sub_82A3DF50(PPCContext& ctx, uint8_t* base) {
   static std::atomic<uint64_t> call_count{0};
   const uint64_t call = NextNativeHookDiagnosticCall(call_count);
   if (ShouldLogNativeHookCall(call)) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-hook: DrawPrimitiveUPCommit #{} lr={:08X} device={:08X} "
         "pending-device={:08X} pending-data={:08X}",
         call, ctx.lr, ctx.r3.u32, g_pending_draw_primitive_up.device,
@@ -6002,7 +6002,7 @@ extern "C" void sub_82A3DF60(PPCContext& ctx, uint8_t* base) {
   static std::atomic<uint64_t> call_count{0};
   const uint64_t call = NextNativeHookDiagnosticCall(call_count);
   if (ShouldLogNativeHookCall(call)) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-hook: DrawPrimitive #{} lr={:08X} device={:08X} primitive={} "
         "start={} vertices={}",
         call, ctx.lr, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32);
@@ -6221,7 +6221,7 @@ extern "C" void sub_828C0160(PPCContext& ctx, uint8_t* base) {
     static std::atomic<uint64_t> override_count{0};
     const uint64_t override = NextNativeHookDiagnosticCall(override_count);
     if (ShouldLogNativeHookCall(override)) {
-      REXLOG_INFO(
+      REX09LOG_INFO(
           "gta4-native-resolution: video globals #{} requested={}x{} configured={}x{} "
           "display={}x{} fsr1={} explicit-width={} explicit-height={} automatic-display={}",
           override, requested_width, requested_height, resolution.width, resolution.height,
@@ -6296,7 +6296,7 @@ extern "C" void sub_824F4730(PPCContext& ctx, uint8_t* base) {
   const uint32_t target_factory = LoadU32(base, 0x831C2DA8);
   const bool patched_custom_alias = target_factory && PatchNativePackedDepthAlias(
       base, 0x83016B54, LoadU32(base, target_factory + 64), setup_caller);
-  REXLOG_INFO("gta4-native-resolution: packed-depth-aliases gbuffer={} custom={}",
+  REX09LOG_INFO("gta4-native-resolution: packed-depth-aliases gbuffer={} custom={}",
               patched_gbuffer_alias, patched_custom_alias);
 
   TraceNativePackedDepthAliasSetup(base, alias_trace_setup, "after-native-resize", setup_caller,
@@ -6304,7 +6304,7 @@ extern "C" void sub_824F4730(PPCContext& ctx, uint8_t* base) {
   static std::atomic<uint64_t> override_count{0};
   const uint64_t override_index = NextNativeHookDiagnosticCall(override_count);
   if (ShouldLogNativeHookCall(override_index)) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-resolution: graph setup #{} mode={} requested={}x{} construction={}x{} "
         "target={}x{} display={}x{} fsr1={} full-wrappers={}/{} hiz={}x{} "
         "hiz-patched={} explicit-width={} "
@@ -6317,7 +6317,7 @@ extern "C" void sub_824F4730(PPCContext& ctx, uint8_t* base) {
         resolution.override_height && !resolution.automatic_display, resolution.automatic_display);
   }
   if (patched_full_size_wrappers != kDeferredFullSizeWrapperGlobals.size() || !patched_hiz) {
-    REXLOG_ERROR(
+    REX09LOG_ERROR(
         "gta4-native-resolution: incomplete deferred descriptor normalization "
         "full-wrappers={}/{} hiz-wrapper={:08X} hiz-patched={}",
         patched_full_size_wrappers, kDeferredFullSizeWrapperGlobals.size(), hiz_wrapper,
@@ -6338,7 +6338,7 @@ extern "C" void sub_828DC7F0(PPCContext& ctx, uint8_t* base) {
   if (GetReflectionResourceName(base, name, reflection)) {
     if (requested_width != reflection.logical_width ||
         requested_height != reflection.logical_height) {
-      REXLOG_ERROR(
+      REX09LOG_ERROR(
           "gta4-native-reflection: rejected unexpected logical size name={} requested={}x{} "
           "expected={}x{}",
           reflection.name, requested_width, requested_height, reflection.logical_width,
@@ -6350,7 +6350,7 @@ extern "C" void sub_828DC7F0(PPCContext& ctx, uint8_t* base) {
     __imp__sub_828DC7F0(ctx, base);
     const uint32_t wrapper = ctx.r3.u32;
     if (!wrapper) {
-      REXLOG_ERROR("gta4-native-reflection: allocation failed name={}", reflection.name);
+      REX09LOG_ERROR("gta4-native-reflection: allocation failed name={}", reflection.name);
       return;
     }
 
@@ -6369,14 +6369,14 @@ extern "C" void sub_828DC7F0(PPCContext& ctx, uint8_t* base) {
     const bool texture_required = reflection.role == ReflectionRole::kColor;
     if (!command.surface || (texture_required && !command.texture) ||
         !SubmitNativeCommand(command)) {
-      REXLOG_ERROR(
+      REX09LOG_ERROR(
           "gta4-native-reflection: registration failed name={} wrapper={:08X} surface={:08X} "
           "texture={:08X}",
           reflection.name, wrapper, command.surface, command.texture);
       return;
     }
 
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-reflection: registered name={} family={} role={} logical={}x{} "
         "physical={}x{} sample-override={} wrapper={:08X} surface={:08X} texture={:08X}",
         reflection.name, uint32_t(reflection.family), uint32_t(reflection.role), requested_width,
@@ -6392,7 +6392,7 @@ extern "C" void sub_828DC7F0(PPCContext& ctx, uint8_t* base) {
       const bool registered = RegisterNativeRenderTargetWrapper(base, wrapper, requested_width,
                                                                 requested_height, ctx.lr);
       IdentifyTvTarget(base, name, wrapper);
-      REXLOG_INFO(
+      REX09LOG_INFO(
           "gta4-native-architecture: point=title-target-created name={:08X} "
           "wrapper={:08X} surface={:08X} texture={:08X} requested={}x{} "
           "physical={}x{} domain=logical registered={}",
@@ -6417,14 +6417,14 @@ extern "C" void sub_828DC7F0(PPCContext& ctx, uint8_t* base) {
   static std::atomic<uint64_t> override_count{0};
   const uint64_t override_index = NextNativeHookDiagnosticCall(override_count);
   if (ShouldLogNativeHookCall(override_index)) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-notile: deferred AA allocation #{} name={:08X} requested={}x{} "
         "backing={}x{} target={}x{} wrapper={:08X} normalization=deferred",
         override_index, name, requested_width, requested_height, kNativeBackingWidth,
         kNativeBackingHeight, target_width, target_height, wrapper);
   }
   if (!wrapper) {
-    REXLOG_ERROR(
+    REX09LOG_ERROR(
         "gta4-native-notile: deferred AA backing construction failed name={:08X} "
         "wrapper={:08X} target={}x{}",
         name, wrapper, target_width, target_height);
@@ -6438,7 +6438,7 @@ extern "C" void sub_828BE580(PPCContext& ctx, uint8_t* base) {
     static std::atomic<uint64_t> capture_count{0};
     const uint64_t count = NextNativeHookDiagnosticCall(capture_count);
     if (ShouldLogNativeHookCall(count)) {
-      REXLOG_INFO("gta4-native-reflection: exterior capture #{} fov={} near={} far={}", count,
+      REX09LOG_INFO("gta4-native-reflection: exterior capture #{} fov={} near={} far={}", count,
                   ctx.f1.f64, ctx.f3.f64, distance);
     }
   }
@@ -6470,7 +6470,7 @@ extern "C" void sub_828C8A50(PPCContext& ctx, uint8_t* base) {
   static std::atomic<uint64_t> disabled_upload_count{0};
   const uint64_t count = NextNativeHookDiagnosticCall(disabled_upload_count);
   if (ShouldLogNativeHookCall(count)) {
-    REXLOG_INFO("gta4-native-aa: neutralized EAA_PARAMS2 upload #{} handle={} source={:08X}", count,
+    REX09LOG_INFO("gta4-native-aa: neutralized EAA_PARAMS2 upload #{} handle={} source={:08X}", count,
                 ctx.r5.u32, parameter_data);
   }
 }
@@ -6602,7 +6602,7 @@ extern "C" void sub_822B2B50(PPCContext& ctx, uint8_t* base) {
       (ctx.r5.u32 & 0x10u)) {
     const uint32_t original_flags = ctx.r5.u32;
     ctx.r5.u32 &= ~0x10u;
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-light-source: point=filler-flag-override bulb=bulb-x890 "
         "instance=445EA085 owner={:08X} original={:08X} effective={:08X}",
         ctx.r3.u32, original_flags, ctx.r5.u32);
@@ -6696,7 +6696,7 @@ extern "C" void sub_827A9A20(PPCContext& ctx, uint8_t* base) {
       if (auto* frame = FindNativeLocalLightLoopFrame(site.kind)) {
         ++frame->cookie_fallbacks;
       }
-      REXLOG_INFO(
+      REX09LOG_INFO(
           "gta4-native-local-light: point=branch frame={} loop={} instance={:08X} "
           "caller={:08X} result=cookie-unavailable-fallback",
           GetNativeLightSubmittedFrame(base), NativeLocalLightLoopName(site.kind), site.instance,
@@ -6767,7 +6767,7 @@ extern "C" void sub_821BC690(PPCContext& ctx, uint8_t* base) {
       LightPassRole::kGlobalParameterUpload, LightSourceKind::kGlobalCommand, light);
   TraceNativeTitleLightSetup(base, light, caller, device);
   if (const uint64_t record = AcquireNativeLightTraceRecord(); record) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-light-trace: record={} point=title-setup instance={:08X} object={:08X} "
         "caller={:08X} device={:08X} technique={:08X} flags={:08X} radius-bits={:08X} "
         "intensity-bits={:08X} data0={:08X} data1={:08X} data2={:08X} data3={:08X}",
@@ -6794,7 +6794,7 @@ extern "C" void sub_821BC5B0(PPCContext& ctx, uint8_t* base) {
       LightPassRole::kGlobalContribution, LightSourceKind::kGlobalCommand, light);
   TraceNativeTitleLightDraw(base, light, caller, device);
   if (const uint64_t record = AcquireNativeLightTraceRecord(); record) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-light-trace: record={} point=title-draw instance={:08X} object={:08X} "
         "caller={:08X} device={:08X} setup={:08X} technique={:08X} data0={:08X} "
         "data1={:08X} data2={:08X} data3={:08X}",
@@ -6822,7 +6822,7 @@ extern "C" void sub_82A3E910(PPCContext& ctx, uint8_t* base) {
     static std::atomic<uint64_t> mismatch_count{0};
     const uint64_t mismatch = NextNativeHookDiagnosticCall(mismatch_count);
     if (ShouldLogNativeHookCall(mismatch)) {
-      REXLOG_ERROR(
+      REX09LOG_ERROR(
           "gta4-native-notile: deferred phase begin invariant mismatch lr={:08X} count={} "
           "rectangles={:08X} size={}x{}",
           ctx.lr, ctx.r5.u32, rectangles, width, height);
@@ -6843,7 +6843,7 @@ extern "C" void sub_82A3E910(PPCContext& ctx, uint8_t* base) {
   static std::atomic<uint64_t> begin_count{0};
   const uint64_t begin = NextNativeHookDiagnosticCall(begin_count);
   if (ShouldLogNativeHookCall(begin)) {
-    REXLOG_INFO("gta4-native-notile: deferred phase begin #{} rectangles={}->{} size={}x{}", begin,
+    REX09LOG_INFO("gta4-native-notile: deferred phase begin #{} rectangles={}->{} size={}x{}", begin,
                 kDeferredOriginalRectangleCount, kDeferredNativeRectangleCount, width, height);
   }
 
@@ -6883,7 +6883,7 @@ extern "C" void sub_824F6AF0(PPCContext& ctx, uint8_t* base) {
     static std::atomic<uint64_t> fallback_count{0};
     const uint64_t fallback = NextNativeHookDiagnosticCall(fallback_count);
     if (ShouldLogNativeHookCall(fallback)) {
-      REXLOG_ERROR(
+      REX09LOG_ERROR(
           "gta4-native-notile: deferred phase end invariant mismatch device={:08X} size={}x{} "
           "outputs={:08X},{:08X},{:08X},{:08X} alias={:08X} "
           "deferred-depth={:08X} primary-depth={:08X}; "
@@ -6908,7 +6908,7 @@ extern "C" void sub_824F6AF0(PPCContext& ctx, uint8_t* base) {
         "gbuffer-1-aa", "gbuffer-2-aa", "gbuffer-z-aa", "depth-alias", "gbuffer-2-alias"};
     for (size_t index = 0; index < wrappers.size(); ++index) {
       const uint32_t wrapper = wrappers[index];
-      REXLOG_INFO(
+      REX09LOG_INFO(
           "gta4-native-architecture: point=deferred-wrapper-pair snapshot={} "
           "role={} wrapper={:08X} surface={:08X} texture={:08X} "
           "physical={}x{} logical={}x{}",
@@ -6938,7 +6938,7 @@ extern "C" void sub_824F6AF0(PPCContext& ctx, uint8_t* base) {
 
   const uint32_t depth_output = get_surface(outputs[3]);
   if (IsNativeLightProvenanceTraceEnabled()) {
-  REXLOG_WARN(
+  REX09LOG_WARN(
       "gta4-native-cause: point=deferred-depth-lifecycle-submit "
       "attachment-wrapper={:08X} attachment-surface={:08X} "
       "resolved-wrapper={:08X} resolved-texture={:08X} "
@@ -6975,7 +6975,7 @@ extern "C" void sub_824F6AF0(PPCContext& ctx, uint8_t* base) {
   // generates forward coverage from packed depth, never last frame's UI mask.
   depth_handoff.stencil_policy = ForwardStencilHandoffPolicy::kRebuildSceneCoverage;
   if (!SubmitNativeCommand(depth_handoff)) {
-    REXLOG_ERROR(
+    REX09LOG_ERROR(
         "gta4-native-cause: point=explicit-depth-handoff-submit result=rejected "
         "source-wrapper={:08X} source={:08X} destination-wrapper={:08X} "
         "destination={:08X}",
@@ -7003,7 +7003,7 @@ extern "C" void sub_824F6AF0(PPCContext& ctx, uint8_t* base) {
   static std::atomic<uint64_t> phase_count{0};
   const uint64_t phase = NextNativeHookDiagnosticCall(phase_count);
   if (ShouldLogNativeHookCall(phase)) {
-    REXLOG_INFO("gta4-native-notile: deferred phase end #{} size={}x{} resolves=5 predicates=0",
+    REX09LOG_INFO("gta4-native-notile: deferred phase end #{} size={}x{} resolves=5 predicates=0",
                 phase, width, height);
   }
 }
@@ -7020,7 +7020,7 @@ extern "C" void sub_82A3CC68(PPCContext& ctx, uint8_t* base) {
   if (g_tv_watching.load(std::memory_order_relaxed) && ctx.lr == kScriptRtResolveCaller &&
       (!TvTraceConfig().enabled || ctx.r6.u32 == TvDetailScriptTexture()) &&
       ConsumeTvEventTraceBudget()) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-tv-script-rt-resolve: session={} final={} movie={} rect={} bink={}:{} "
         "caller={:08X} device={:08X} flags={:08X} source-rect={:08X} "
         "destination={:08X} point={:08X} level={} slice={}",
@@ -7035,7 +7035,7 @@ extern "C" void sub_82A3CC68(PPCContext& ctx, uint8_t* base) {
   static std::atomic<uint64_t> call_count{0};
   const uint64_t call = NextNativeHookDiagnosticCall(call_count);
   if (ShouldLogNativeHookCall(call)) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-hook: Resolve #{} lr={:08X} device={:08X} flags={:08X} "
         "source-rect={:08X} destination={:08X}",
         call, ctx.lr, ctx.r3.u32, ctx.r4.u32, ctx.r5.u32, ctx.r6.u32);
@@ -7109,7 +7109,7 @@ extern "C" void sub_82A3EDA8(PPCContext& ctx, uint8_t* base) {
   static std::atomic<uint64_t> call_count{0};
   const uint64_t call = NextNativeHookDiagnosticCall(call_count);
   if (ShouldLogNativeHookCall(call)) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-hook: ResolveBatch #{} lr={:08X} device={:08X} flags={:08X} "
         "records={:08X} count={} destination={:08X}",
         call, ctx.lr, device, base_flags, resolve_records, resolve_count, destination_texture);
@@ -7180,7 +7180,7 @@ extern "C" void sub_82A3EDA8(PPCContext& ctx, uint8_t* base) {
                           parameters, 2, uint32_t(ctx.lr), 0);
     }
   } else if (destination_texture && resolve_count) {
-    REXLOG_ERROR(
+    REX09LOG_ERROR(
         "gta4-native-hook: ResolveBatch #{} missing source surface device={:08X} count={} "
         "destination={:08X}",
         call, device, resolve_count, destination_texture);
@@ -7201,7 +7201,7 @@ extern "C" void sub_82A3E348(PPCContext& ctx, uint8_t* base) {
   static std::atomic<uint64_t> call_count{0};
   const uint64_t call = NextNativeHookDiagnosticCall(call_count);
   if (ShouldLogNativeHookCall(call)) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-hook: DrawIndexedPrimitive #{} lr={:08X} device={:08X} primitive={} "
         "base={} start={} indices={}",
         call, ctx.lr, ctx.r3.u32, ctx.r4.u32, ctx.r5.s32, ctx.r6.u32, ctx.r7.u32);
@@ -7258,7 +7258,7 @@ extern "C" void sub_82A3E348(PPCContext& ctx, uint8_t* base) {
       dirty_after[index] = LoadU64(base, device + index * sizeof(uint64_t));
     }
     const uint32_t submitted_frame = LoadU32(base, device + kSubmittedFrameOffset);
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-native-cause: point=gbuffer-title-submit frame={} draw={} "
         "caller={:08X} device={:08X} primitive={} base={} start={} indices={} "
         "vs-handle={:08X} ps-handle={:08X} vdecl={:08X} ib={:08X} "
@@ -7407,7 +7407,7 @@ extern "C" void sub_8247BD88(PPCContext& ctx, uint8_t* base) {
   __imp__sub_8247BD88(ctx, base);
 
   if (watching && ConsumeTvEventTraceBudget()) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-tv-script-background: session={} sequence={} caller={:08X} "
         "context={:08X} arguments={:08X} rect-bits={:08X},{:08X},{:08X},{:08X} "
         "rgba={:08X},{:08X},{:08X},{:08X}",
@@ -7440,7 +7440,7 @@ extern "C" void sub_8247BED8(PPCContext& ctx, uint8_t* base) {
   __imp__sub_8247BED8(ctx, base);
 
   if (watching && ConsumeTvEventTraceBudget()) {
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-tv-script-draw: session={} sequence={} caller={:08X} context={:08X} "
         "arguments={:08X} rect-rotation-bits={:08X},{:08X},{:08X},{:08X},{:08X} "
         "rgba={:08X},{:08X},{:08X},{:08X}",
@@ -7488,7 +7488,7 @@ extern "C" void sub_827BB138(PPCContext& ctx, uint8_t* base) {
                          : !decoder   ? "no-decoder"
                          : !state_100 ? "not-ready"
                                       : "resource-unavailable";
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-tv-bink-draw-result: session={} sequence={} movie={} caller={:08X} "
         "player={:08X} decoder={:08X} frame-table={:08X} parameters={:08X} "
         "state={},{},{},{},{} parameter-ids={:08X},{:08X},{:08X},{:08X} "
@@ -7527,7 +7527,7 @@ extern "C" void sub_828C15C8(PPCContext& ctx, uint8_t* base) {
     const char* path = !resolve_count ? "direct-present"
                        : fade         ? "fade-resolve"
                                       : "ordinary-resolve";
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-tv-final-path: session={} sequence={} movie={} rect={} bink={}:{} "
         "caller={:08X} fade={:08X} fade-amount-bits={:08X} "
         "fade-color={:08X} fade-flags={:08X} resolves={} path={}",
@@ -7567,7 +7567,7 @@ extern "C" void sub_826273A0(PPCContext& ctx, uint8_t* base) {
     g_tv_last_rect_sequence.store(0, std::memory_order_relaxed);
     g_tv_last_bink_sequence.store(0, std::memory_order_relaxed);
     g_tv_last_bink_result.store(0, std::memory_order_relaxed);
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-tv-session: event=begin session={} guest-global={:08X} "
         "present-budget={} event-budget={}",
         session, kTvMuteGlobal, kTvTracePresentBudget, kTvTraceEventBudget);
@@ -7575,7 +7575,7 @@ extern "C" void sub_826273A0(PPCContext& ctx, uint8_t* base) {
     const uint64_t session = g_tv_session_id.load(std::memory_order_relaxed);
     g_tv_trace_present_remaining.store(0, std::memory_order_relaxed);
     g_tv_trace_event_remaining.store(0, std::memory_order_relaxed);
-    REXLOG_INFO("gta4-tv-session: event=end session={} guest-global={:08X}", session,
+    REX09LOG_INFO("gta4-tv-session: event=end session={} guest-global={:08X}", session,
                 kTvMuteGlobal);
   }
 }
@@ -7644,7 +7644,7 @@ extern "C" void sub_82A467D8(PPCContext& ctx, uint8_t* base) {
   if (const uint64_t dropped = GetNativeLightTraceDroppedRecords(); dropped) {
     static std::atomic<uint64_t> last_reported_drops{0};
     if (last_reported_drops.exchange(dropped, std::memory_order_relaxed) != dropped) {
-      REXLOG_WARN(
+      REX09LOG_WARN(
           "gta4-native-light-trace: point=frame-completion frame={} dropped={} "
           "capture-complete=0",
           submitted_frame, dropped);
@@ -7655,7 +7655,7 @@ extern "C" void sub_82A467D8(PPCContext& ctx, uint8_t* base) {
         XXH3_64bits(command.frontbuffer_fetch, sizeof(command.frontbuffer_fetch));
     const uint64_t persisted_fetch_hash =
         XXH3_64bits(command.diagnostic_persisted_fetch, sizeof(command.diagnostic_persisted_fetch));
-    REXLOG_INFO(
+    REX09LOG_INFO(
         "gta4-tv-present-title: session={} present={} frame={} final={} movie={} "
         "rect={} bink={}:{} origin={} caller={:08X} "
         "device={:08X} requested={:08X} persisted={:08X} descriptor-equal={} "
