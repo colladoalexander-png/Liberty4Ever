@@ -13,6 +13,8 @@
 #include <cstdint>
 #include <vector>
 
+// Exported from liberty-runtime09 (shared by the renderer and the game).
+#pragma GCC visibility push(default)
 namespace rex09::ui {
 
 // Decodes a PNG (or any stb-supported image) byte buffer to tightly-packed
@@ -25,3 +27,4 @@ std::vector<uint8_t> DecodeImageRGBA(const uint8_t* data, size_t size, int& out_
                                     int& out_height, int max_width, int max_height);
 
 }  // namespace rex09::ui
+#pragma GCC visibility pop

@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <type_traits>
 
+// Exported from liberty-runtime09 (shared by the renderer and the game).
+#pragma GCC visibility push(default)
 namespace rex09::diagnostics::gta4_transition {
 
 enum class Mode : uint8_t {
@@ -151,3 +153,4 @@ void NotePresent(uint32_t submitted_frame, uint64_t present_id);
 void Shutdown();
 
 }  // namespace rex09::diagnostics::gta4_transition
+#pragma GCC visibility pop

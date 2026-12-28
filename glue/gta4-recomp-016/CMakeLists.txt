@@ -121,6 +121,7 @@ list(
   src/hooks/gta4_quicksave_hooks.cpp
   compat/src/achievements016.cpp
   compat/src/crypto/sha256.cpp
+  compat/src/audio/handoff_trace016.cpp
   # The controller's button prompts in xbox360.rpf (a VFS overlay on 0.16).
   src/hooks/rpf_button_prompts.cpp
   src/button_prompts016.cpp

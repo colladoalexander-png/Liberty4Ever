@@ -11,6 +11,8 @@
  */
 #include <dlfcn.h>
 #include <pthread.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 #include <time.h>
 
 #include <cstdio>
@@ -150,6 +152,10 @@ void set_current_thread_name(const std::string_view name) {
   // Linux limits thread names to 15 characters.
   const std::string truncated(name.substr(0, 15));
   pthread_setname_np(pthread_self(), truncated.c_str());
+}
+
+uint32_t current_thread_system_id() {
+  return static_cast<uint32_t>(syscall(SYS_gettid));
 }
 }  // namespace thread
 

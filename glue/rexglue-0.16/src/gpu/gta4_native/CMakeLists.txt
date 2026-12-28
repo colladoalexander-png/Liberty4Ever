@@ -43,7 +43,11 @@ set(GTA4_NATIVE_RUNTIME09_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/compat09/src/core/cvar.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/compat09/src/core/platform/env_posix.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/compat09/src/core/diagnostics_policy.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/compat09/adapters/runtime09.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/compat09/adapters/runtime09.cpp"
+    # Shared with the game (one transition recorder; PNG decoding for the
+    # renderer's font atlas and the touch icons).
+    "${CMAKE_CURRENT_SOURCE_DIR}/compat09/src/core/gta4_transition.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/compat09/src/ui/image_decode.cpp")
 list(REMOVE_ITEM GTA4_NATIVE_COMPAT09_SOURCES ${GTA4_NATIVE_RUNTIME09_SOURCES})
 target_sources(rexgpu-gta4-native-objects PRIVATE ${GTA4_NATIVE_COMPAT09_SOURCES})
 
@@ -118,6 +122,7 @@ target_include_directories(
   PUBLIC "${REXGLUE_ROOT}/thirdparty/simde"
   PRIVATE "${REXGLUE_ROOT}/thirdparty/cli11/include"
           "${GTA4_NATIVE_09_THIRDPARTY}/tomlplusplus/include"
+          "${REXGLUE_ROOT}/thirdparty/stb"
 )
 target_compile_definitions(liberty-runtime09 PUBLIC FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL)
 target_compile_options(liberty-runtime09 PRIVATE -w)

@@ -132,6 +132,7 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
   - Loose data mods (`data_file_mods`, `<install>/mods`): the same checks and order as 0.9. Each mod is laid over `game:` / `update:`, and the report file and status are written for the launcher.
   - Speed: the game build gets the 0.9 Android settings again: fused vmaddfp/vnmsubfp (as the console rounds), no float contraction beyond the generated code, 16 KB pages, direct calls between recompiled functions, the hot-function order file, ThinLTO and optional PGO. 0.16 compiled its own code with strict floating point, which blocks vectorizing the renderer's float math; on Android it now uses the 0.9 setting (contraction off).
   - Build fixes for the NDK: the 0.9 and 0.16 headers both carried libc++'s missing `clock_cast` backport and both defined `REX_ASSERT`; now one definition wins (three hook files failed to compile).
+  - Link fixes: the transition recorder and PNG decoding now live in the shared runtime (one copy for the renderer and the game), the thread id helper was added there, and the 0.9 audio handoff trace (a diagnostic 0.16's audio has no recorder for) is a stand-in that stays off.
   - The launcher's game installer (`liberty_install`) still uses the 0.9 file system code; it will be built on its own (with its own hidden copy of that code) when the 0.16 APK is packaged.
 - **Multiplayer is skipped for the first 0.16 build.** The game runs offline; multiplayer comes back later as an update to the same app.
 - **Fixes found on the way:**
