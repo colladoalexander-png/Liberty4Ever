@@ -10,6 +10,18 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#if defined(__ANDROID__) && __ANDROID_API__ < 30
+// Liberty4Ever: Bionic declares renameat2() from API 30; the port runs from
+// Android 10 (API 29), whose kernels have the system call.
+#include <sys/syscall.h>
+#ifndef RENAME_NOREPLACE
+#define RENAME_NOREPLACE (1 << 0)
+#endif
+static int renameat2(int old_dir, const char* old_path, int new_dir, const char* new_path,
+                     unsigned flags) {
+  return static_cast<int>(syscall(__NR_renameat2, old_dir, old_path, new_dir, new_path, flags));
+}
+#endif
 
 #include <rex/chrono.h>
 #include <rex/platform.h>
