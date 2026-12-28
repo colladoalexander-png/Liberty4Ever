@@ -67,6 +67,19 @@ The generated files define their own macros (`REX_LOAD_U32`, `REX_FUNC_PROLOGUE`
 | `filesystem/devices/*`, `virtual_file_system.cpp` — SVOD cycle checks, journaled overlays, path resolution | to check against 0.16's rewritten filesystem (next) | `filesystem/` |
 | `system/gpu_plugin_loader.cpp`, `interfaces/graphics.h` — native renderer bridge | phase 3 | `gpu/` |
 
+## Phase 3 design — the `gta4_native` renderer on 0.16
+
+**What the renderer is.** It does not emulate the Xenos GPU. Hooks in the game (`gta4-recomp`) turn GTA IV's own Direct3D-level calls into "title commands" that the renderer executes with Vulkan directly. On 0.9 it is a GPU plugin that replaces the whole `IGraphicsSystem` (`Gta4NativeGraphicsSystem`: `SetupPresentation`, `SetupGuestGpu`, `GetTitleCommandAbi`/`SubmitTitleCommand`/`ExecuteTitleCommand`, `InitializeShaderStorage`), with its own Vulkan instance, device and presenter from the port's heavily changed 0.9 `ui/vulkan` code (about 16,000 lines: native offscreen queue, performance queries, present pacing, HDR and upscaling paths).
+
+**How 0.16 does it.** A graphics driver is a module (`REX_SERVES(IDriverModule)`, `DriverRegistration{DriverType::kGraphics, name, family, create}`) whose driver implements `rex::gpu::IGraphicsDriver`: `SetSurface(NativeWindow)`, `AttachTitle(TitleInfo, IPhysicalMemory, IPhysicalWriteWatch, IGuestInterrupts)`, `WaitForFrame`, `ResizeSurface`, `BeginPresent`/`EndPresent`, overlay drawing. 0.16's own Vulkan host classes are internal and do not have the port's additions.
+
+**Decision.**
+1. `gta4_native` becomes a 0.16 graphics driver module, `rexgpu-gta4-native`, driver name `gta4-native`, in `glue/rexglue-0.16/src/gpu/gta4_native`, built only with the option `REXGLUE_GTA4_NATIVE` so the stock build stays green while it is ported.
+2. It keeps **its own copy of the port's 0.9 Vulkan host** (instance, device, provider, presenter, submission tracker, upload pools, immediate drawer) instead of 0.16's: the renderer depends on the port's additions, and the presenter changes are exactly what was tuned on phones. The copy lives in a private include root and namespace (`rex09::ui` style renaming) so it cannot collide with 0.16's `rex/ui` headers.
+3. The same goes for the 0.9 Xenos and texture headers it uses (`graphics/xenos.h`, `pipeline/texture/{util,info,conversion}`): a private copy, because 0.16 reorganized them and the renderer only needs the definitions.
+4. Real adaptation points, written against 0.16: settings (0.9 `REXCVAR_*` → 0.16 settings registry, through a small adapter), logging, guest memory access and write watch (`IPhysicalMemory`/`IPhysicalWriteWatch` instead of `memory::Memory`), the function dispatcher used by hooks, presentation (`BeginPresent`/`EndPresent` driving the port's presenter), and the title command entry points, published as a Liberty4Ever interface the game hooks look up instead of `IGraphicsSystem`.
+5. Work order: copy the renderer and the 0.9 host into the 0.16 tree behind the option; add a CI job that builds it; fix compile errors area by area (host copy first, then renderer core, then the adapters); then connect it to the module system.
+
 ## Phases
 
 1. **Base** — vendor 0.16.1, build it for Android ARM64 on GitHub (`.github/workflows/rexglue-016.yml`), keep Android 10 (API 29) if the SDK allows it, and add the compatibility layer for the generated code.
