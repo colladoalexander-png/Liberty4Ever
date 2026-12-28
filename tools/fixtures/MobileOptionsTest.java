@@ -148,6 +148,15 @@ public class MobileOptionsTest {
         layout.get("on_foot/camera").hidden=true;layout.save(data);layout=TouchLayoutDocument.read(data);
         assert layout.get("driving/gas").dx==32&&layout.get("driving/gas").scale==1.5f&&layout.get("on_foot/camera").hidden;
 
+        File shadowConfig=File.createTempFile("shadow-migration",".toml");
+        for(String[] c:new String[][]{{"3","0"},{"4","0"},{"2","1"},{"1","1"},{"0","0"}}){
+            java.nio.file.Files.writeString(shadowConfig.toPath(),"gta4_native_shadow_interval = "+c[0]+"\nandroid_thermal_guard = false\ngta4_draw_distance_scale = 0.75\n");
+            MobileConfig.migrateShadowInterval(shadowConfig);
+            java.util.Map<String,String> after=MobileConfig.read(shadowConfig);
+            assert after.get("gta4_native_shadow_interval").equals(c[1]):c[0];
+            assert after.get("android_thermal_guard").equals("true")&&after.get("gta4_draw_distance_scale").equals("0.75");
+        }
+        shadowConfig.delete();
         System.out.println("Debug modes, refresh selection, settings merge, safe save replacement and one-session exports passed");
     }
 }
