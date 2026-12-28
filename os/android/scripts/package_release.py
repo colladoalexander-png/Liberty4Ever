@@ -43,6 +43,9 @@ def main():
     parser.add_argument("--password-file", type=Path)
     parser.add_argument("--alias", default="xhyn")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--engine", choices=("09", "016"), default="09",
+                        help="09: the ReXGlue 0.9 build (out/build/android-arm64-release); "
+                             "016: the ReXGlue 0.16 game (out/gta4-016) with the installer from the 0.9 build")
     parser.add_argument("--native-apk",type=Path,help="Reuse native code/assets from an exact signed baseline for Java/asset-only fixes")
     parser.add_argument("--native-apk-sha256",help="Required SHA-256 pin for --native-apk; never use after native source changes")
     args = parser.parse_args()
@@ -83,6 +86,35 @@ def main():
                 raise RuntimeError("Unexpected baseline native library set")
             for name in native:(staged/Path(name).name).write_bytes(archive.read(name))
         print("Java/assets hotfix: all native libraries retained byte-for-byte from the pinned signed baseline.")
+    elif args.engine == "016":
+        # ReXGlue 0.16: libmain.so and every library the 0.16 build made (the SDK
+        # modules are loaded by name at run time, so not all are in DT_NEEDED),
+        # one copy per name. The installer and its 0.9 runtime come from the 0.9
+        # build; its SDL3 is the 0.16 one (the same name, a newer SDL 3 release).
+        build016 = root / "out/gta4-016"
+        libraries = []
+        seen = set()
+        for path in sorted(build016.rglob("*.so")):
+            if "CMakeFiles" in path.parts or path.name in seen or not path.is_file():
+                continue
+            seen.add(path.name)
+            libraries.append(path)
+        if "libmain.so" not in seen:
+            raise FileNotFoundError(build016 / "libmain.so")
+        libraries += [build / "glue/gta4-recomp/libliberty_install.so", engine / "out/linux-arm64/librexruntime.so"]
+        libraries.append(ndk / "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so")
+        for name in ("libvulkan.so", "libmain_hook.so", "libhook_impl.so", "libc11_threads_compat.so"):
+            matches = list(proxy.rglob(name))
+            if len(matches) != 1:
+                raise RuntimeError(f"Expected one built proxy library: {name}, got {matches}")
+            libraries += matches
+        for path in libraries:
+            if not path.is_file():
+                raise FileNotFoundError(path)
+            if (staged / path.name).exists():
+                continue
+            run(llvm / "llvm-strip", "--strip-unneeded", "-o", staged / path.name, path)
+        print("0.16 libraries:", ", ".join(sorted(p.name for p in staged.glob("*.so"))))
     else:
         libraries = [build / "glue/gta4-recomp/libmain.so", build / "glue/gta4-recomp/libliberty_install.so",
                  *[engine / "out/linux-arm64" / name for name in
@@ -125,7 +157,8 @@ def main():
         "--version-name", version, "--rename-manifest-package", app_id, "--custom-package",
         "com.libertyrecomp", "--java", out / "generated", "-o", out / "base.apk", out / "resources.zip")
     java = [*source.joinpath("java").rglob("*.java"),
-            *engine.joinpath("thirdparty/sdl3/android-project/app/src/main/java").rglob("*.java"),
+            *(root / ("glue/rexglue-0.16" if args.engine == "016" else "glue/rexglue-sdk-main")).joinpath(
+                "thirdparty/sdl3/android-project/app/src/main/java").rglob("*.java"),
             *out.joinpath("generated").rglob("*.java")]
     java = [path for path in java if not any(part.startswith(".") for part in path.relative_to(root).parts)]
     classes = out / "classes"

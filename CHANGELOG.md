@@ -134,6 +134,11 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
   - Build fixes for the NDK: the 0.9 and 0.16 headers both carried libc++'s missing `clock_cast` backport and both defined `REX_ASSERT`; now one definition wins (three hook files failed to compile).
   - Link fixes: the transition recorder and PNG decoding now live in the shared runtime (one copy for the renderer and the game), the thread id helper was added there, and the 0.9 audio handoff trace (a diagnostic 0.16's audio has no recorder for) is a stand-in that stays off.
   - The launcher's game installer (`liberty_install`) still uses the 0.9 file system code; it will be built on its own (with its own hidden copy of that code) when the 0.16 APK is packaged.
+- **APK build for ReXGlue 0.16** (December 28): a new workflow, `build-android-apk-016.yml`, builds the signed APK from this branch (push it to `apk-016`, or run it from the Actions tab once it is on main):
+  - The 0.16 game with ThinLTO and the same CPU choices as the 0.9 APK (generic or armv8.2).
+  - The installer (`liberty_install`) built from the 0.9 tree as before, the GPU driver proxy and the pinned drivers.
+  - Signed with the same key, so it installs over the current app.
+  - `package_release.py --engine 016` stages every library the 0.16 build made (0.16 loads its modules by name), the installer with its 0.9 runtime, and 0.16's SDL Java classes, and checks every library's dependencies are inside the APK.
 - **Multiplayer is skipped for the first 0.16 build.** The game runs offline; multiplayer comes back later as an update to the same app.
 - **Fixes found on the way:**
   - The last build failed to link (three Android performance settings were defined twice); fixed.
