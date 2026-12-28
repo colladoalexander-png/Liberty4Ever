@@ -1,4 +1,6 @@
 #pragma once
+
+#include "bridge016.h"  // Liberty4Ever: guest memory on ReXGlue 0.16
 /**
  ******************************************************************************
  * Xenia : Xbox 360 Emulator Research Project                                 *
@@ -348,14 +350,11 @@ class Memory {
   // Translates a guest virtual address to a host address that can be accessed
   // as a normal pointer.
   // Note that the contents at the specified host address are big-endian.
+  // Liberty4Ever: on ReXGlue 0.16 the guest memory belongs to the 0.16 kernel;
+  // the renderer reaches it through bridge016.h (set when the title attaches).
   template <typename T = uint8_t*>
   inline T TranslateVirtual(uint32_t guest_address) const {
-    uint8_t* host_address = virtual_membase_ + guest_address;
-    const auto heap = LookupHeap(guest_address);
-    if (heap) {
-      host_address += heap->host_address_offset();
-    }
-    return reinterpret_cast<T>(host_address);
+    return reinterpret_cast<T>(liberty016::TranslateVirtual(guest_address));
   }
 
   // Base address of physical memory in the host address space.
@@ -367,7 +366,7 @@ class Memory {
   // Note that the contents at the specified host address are big-endian.
   template <typename T = uint8_t*>
   inline T TranslatePhysical(uint32_t guest_address) const {
-    return reinterpret_cast<T>(physical_membase_ + (guest_address & 0x1FFFFFFF));
+    return reinterpret_cast<T>(liberty016::TranslatePhysical(guest_address & 0x1FFFFFFF));
   }
 
   // Translates a host address to a guest virtual address.

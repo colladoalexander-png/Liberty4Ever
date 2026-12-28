@@ -1,31 +1,14 @@
-rex09::GetLogger
-rex09::GetLoggerRaw
-rex09::RegisterLogCategory
-rex09::chrono::Clock::QueryHostTickCount
-rex09::chrono::Clock::QueryHostTickFrequency
-rex09::cvar::FlagRegistrar::apply_
-rex09::cvar::GetFlagByName[abi:cxx11]
-rex09::cvar::GetFlagInfo
-rex09::cvar::Query<bool>
-rex09::cvar::Query<double>
-rex09::cvar::Query<unsigned int>
-rex09::cvar::RegisterChangeCallback
-rex09::cvar::RegisterFlag
-rex09::cvar::SetFlagByName
-rex09::cvar::UnregisterFlag
-rex09::filesystem::GetExecutableFolder[abi:cxx11]
-rex09::filesystem::GetResourcesFolder[abi:cxx11]
-rex09::filesystem::GetUserFolder[abi:cxx11]
-rex09::memory::Memory::LookupHeap
-rex09::thread::set_current_thread_name
-rex09::ui::Window::SetPresenter
-rex09::ui::WindowedAppContext::CallInUIThreadSynchronous
-std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > rex09::cvar::Query<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >
-g_compressedSpirvCache
-g_shaderCacheEntries
-g_shaderCacheEntryCount
-g_shaderOverrideEntries
-g_shaderOverrideEntryCount
-g_spirvCacheCompressedSize
-g_spirvCacheDecompressedSize
-smolv::Decode / GetDecodedBufferSize (link smolv)
+gta4_native on ReXGlue 0.16 — what the renderer still needs at link time
+(all rex09 symbols are resolved: copied 0.9 code + compat09/adapters)
+
+From 0.16 (link the driver module to rex::base):
+  rex::log::detail::ResolveCategoryLevel, WriteArgs, g_slot_levels
+
+Game shader cache (LibertyRecompLib/shader/shader_cache.cpp, generated shader overrides):
+  g_compressedSpirvCache, g_spirvCacheCompressedSize, g_spirvCacheDecompressedSize,
+  g_shaderCacheEntries, g_shaderCacheEntryCount, g_shaderOverrideEntries, g_shaderOverrideEntryCount
+
+Libraries: smolv, xxHash, zstd (0.16 thirdparty targets)
+
+Still placeholders (driver step): compat09/adapters/window09.cpp (presenter attach, UI-thread calls);
+guest memory translation is set through liberty016::SetGuestTranslation when the title attaches.

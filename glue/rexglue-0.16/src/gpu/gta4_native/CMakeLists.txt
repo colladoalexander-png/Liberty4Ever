@@ -35,7 +35,8 @@ add_library(
 # The pure parts of the port's 0.9 SDK the renderer links against (Xenos and
 # texture tables, the Vulkan host, the presenter, diagnostics), renamed to rex09.
 file(GLOB_RECURSE GTA4_NATIVE_COMPAT09_SOURCES CONFIGURE_DEPENDS
-     "${CMAKE_CURRENT_SOURCE_DIR}/compat09/src/*.cpp")
+     "${CMAKE_CURRENT_SOURCE_DIR}/compat09/src/*.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/compat09/adapters/*.cpp")
 target_sources(rexgpu-gta4-native-objects PRIVATE ${GTA4_NATIVE_COMPAT09_SOURCES})
 
 target_compile_features(rexgpu-gta4-native-objects PRIVATE cxx_std_23)
@@ -45,6 +46,7 @@ set_target_properties(rexgpu-gta4-native-objects PROPERTIES POSITION_INDEPENDENT
 target_include_directories(
   rexgpu-gta4-native-objects BEFORE
   PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/compat09"
+          "${CMAKE_CURRENT_SOURCE_DIR}/compat09/src"
           "${CMAKE_CURRENT_SOURCE_DIR}"
           "${CMAKE_CURRENT_SOURCE_DIR}/.."
 )
@@ -55,6 +57,7 @@ target_include_directories(
           "${REXGLUE_ROOT}/thirdparty/xxHash"
           "${REXGLUE_ROOT}/thirdparty/simde"
           "${REXGLUE_ROOT}/thirdparty/zstd/lib"
+          "${REXGLUE_ROOT}/thirdparty/cli11/include"
           "${REXGLUE_ROOT}/thirdparty/smol-v/source"
           "${REXGLUE_ROOT}/thirdparty/glslang"
           "${REXGLUE_ROOT}/thirdparty/renderdoc"
@@ -77,3 +80,7 @@ target_compile_definitions(
 )
 # The port's 0.9 code is not held to 0.16's warning set while it is ported.
 target_compile_options(rexgpu-gta4-native-objects PRIVATE -w)
+
+# bridge016.cpp is the only 0.16-side source: it needs the 0.16 headers.
+target_include_directories(rexgpu-gta4-native-objects PRIVATE "${REXGLUE_ROOT}/include"
+                                                              "${PROJECT_BINARY_DIR}/include")
