@@ -10,6 +10,7 @@
 #include <tuple>
 #include <vector>
 
+#include <rex/app/app.h>
 #include <rex/logging/log_category.h>
 #include <rex/platform/process.h>
 #include <rex/setting.h>
