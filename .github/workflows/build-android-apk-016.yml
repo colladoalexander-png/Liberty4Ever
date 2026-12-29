@@ -125,6 +125,10 @@ jobs:
       - name: Build the game
         run: cmake --build out/gta4-016 --parallel 4
 
+      - name: Name crash offsets (tools/rexglue016/symbolize.txt)
+        continue-on-error: true
+        run: python3 tools/rexglue016/symbolize.py "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-symbolizer"
+
       - name: Build the game installer (0.9 tree)
         run: |
           cmake -S . -B out/build/android-arm64-release -G Ninja \

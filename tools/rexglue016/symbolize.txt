@@ -1,0 +1,11 @@
+# Offsets from a crash report to name in the APK build log (library offset).
+# 0.16 test, December 28: SIGSEGV at address 0x10 when the game exits (run 52429279792).
+librexgpu-xenos-gta4-native.so 0x01a5845c
+librexgpu-xenos-gta4-native.so 0x0192fbb0
+librexgpu-xenos-gta4-native.so 0x01bcb6cc
+librexgpu-xenos-gta4-native.so 0x01c86fd4
+librexgpu.so 0x0000d0a4
+librexbase.so 0x000d0d30
+librexbase.so 0x000b5308
+librexapp.so 0x0001446c
+librexapp.so 0x000132f4

@@ -7,6 +7,7 @@
  * hooks of the 0.9 app (gta4-recomp/src) are ported onto this app area by
  * area in the next steps.
  */
+#include <cstdlib>
 #include <rex/app/title_app.h>
 #include <rex/kernel/guest_memory.h>
 #include <rex/kernel/memory_view.h>
@@ -90,8 +91,15 @@ class Gta4App final : public rex::app::TitleApp {
   [[nodiscard]] rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {
     REX_TRY_VOID(TitleApp::OnConfigure(settings));
     REX_TRY_VOID(settings.Register(liberty::Gta4Settings::Get()));
-    REX_TRY_VOID(liberty::LoadNativeConfig(root.Get(), GetArgs(), settings));
-    liberty::runtime::SetUserDataRoot(root.Get());
+    // The 0.9 app folder: <XDG_DATA_HOME>/LibertyRecomp, which the launcher
+    // points at its data folder (native.toml, saves, shader cache, touch
+    // layout). 0.16's own folder (root) is <HOME>/.config/LibertyRecomp on
+    // Android, where the launcher never looks.
+    app_root_ = AppRoot(root.Get());
+    // Every launcher option (--name=value): 0.16 keeps them in the command
+    // line; GetArgs() has only the positional arguments.
+    REX_TRY_VOID(liberty::LoadNativeConfig(app_root_, GetCommandLine().GetAll(), settings));
+    liberty::runtime::SetUserDataRoot(app_root_);
     // 0.9 GTA4App::OnPreSetup: safe mode, then the upscaler / frame generation
     // / anti-aliasing / HDR combination, before the renderer starts.
     liberty::ApplyStartupGraphicsPolicy();
@@ -126,9 +134,9 @@ class Gta4App final : public rex::app::TitleApp {
 #endif
       gta4::presentation::InitializeOptions();
       rex09::graphics::gta4_native::InitializeAntiAliasingController();
-      gta4::frontend_menu::SetConfigPath(root.Get() / "native.toml");
+      gta4::frontend_menu::SetConfigPath(app_root_ / "native.toml");
     }
-    StartTouch(root.Get());
+    StartTouch(app_root_);
     return {};
   }
 
@@ -167,6 +175,14 @@ class Gta4App final : public rex::app::TitleApp {
     touch_overlay_.reset();
   }
 
+  static std::filesystem::path AppRoot(const std::filesystem::path& sdk_root) {
+    if (const char* data = std::getenv("XDG_DATA_HOME"); data && *data) {
+      return std::filesystem::path(data) / "LibertyRecomp";
+    }
+    return sdk_root;
+  }
+
+  std::filesystem::path app_root_;
   std::unique_ptr<gta4::input::ContextTouchOverlay> touch_overlay_;
   rex::ScopeGuard touch_overlay_guard_;
 };
