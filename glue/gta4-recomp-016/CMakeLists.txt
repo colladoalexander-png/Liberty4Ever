@@ -142,6 +142,7 @@ if (ANDROID)
     src/hooks/android/android_startup.cpp
     src/hooks/android/android_platform_stubs.cpp
     src/android/crash_logger016.cpp
+    src/android/jni_onload016.cpp
   )
 endif ()
 if (ANDROID)

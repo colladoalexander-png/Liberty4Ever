@@ -398,6 +398,19 @@ public class LibertyActivity extends SDLActivity {
     }
 
     /**
+     * Loads only libmain.so; SDL3, libc++ and the ReXGlue libraries come in as
+     * its dependencies. ReXGlue 0.16 routes every operator new/delete to one
+     * allocator (exported by libmain and the SDK libraries); a library that
+     * the system loads first, as SDL3 did with libc++_shared, binds to
+     * libc++'s own malloc instead, and memory then crosses allocators and
+     * aborts. libmain's JNI_OnLoad runs SDL3's (jni_onload016.cpp).
+     */
+    @Override
+    protected String[] getLibraries() {
+        return new String[]{"main"};
+    }
+
+    /**
      * Picks the Vulkan driver before SDL loads libmain.so; see DriverBridge.
      * When no driver can run the game, the error thrown here is shown by
      * SDLActivity in a dialog instead of the game closing without a word.
