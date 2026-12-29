@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 
 #include <rex/hid/virtual_pad.h>
@@ -35,13 +36,60 @@
 #include "renderer_bridge016.h"
 
 #if defined(__ANDROID__)
+#include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_timer.h>
+#include <SDL3/SDL_video.h>
 #endif
 
 namespace liberty {
 namespace {
 
 namespace in09 = rex09::input;
+
+// The window's safe area in the same pixels as width x height, as 0.9 fed it
+// (WindowSDL::RefreshPhysicalSafeArea): SDL's safe area leaves out the display
+// cutout and Android's system-gesture edges (about 79 px at the top of a
+// landscape S24 Ultra even with the bars hidden). The touch HUD places the
+// top minimap and the help text from it.
+bool ReadSafeArea(uint32_t width, uint32_t height, int32_t& x, int32_t& y, int32_t& w,
+                  int32_t& h) {
+#if defined(__ANDROID__)
+  int count = 0;
+  SDL_Window** windows = SDL_GetWindows(&count);
+  SDL_Window* window = windows && count > 0 ? windows[0] : nullptr;
+  SDL_free(windows);
+  SDL_Rect area{};
+  int logical_w = 0;
+  int logical_h = 0;
+  if (!window || !SDL_GetWindowSafeArea(window, &area) ||
+      !SDL_GetWindowSize(window, &logical_w, &logical_h) || logical_w <= 0 || logical_h <= 0 ||
+      area.w <= 0 || area.h <= 0) {
+    return false;
+  }
+  const double sx = double(width) / logical_w;
+  const double sy = double(height) / logical_h;
+  const double left = std::ceil(area.x * sx);
+  const double top = std::ceil(area.y * sy);
+  const double right = std::min(std::floor((area.x + area.w) * sx), double(width));
+  const double bottom = std::min(std::floor((area.y + area.h) * sy), double(height));
+  if (right <= left || bottom <= top) {
+    return false;
+  }
+  x = int32_t(left);
+  y = int32_t(top);
+  w = int32_t(right - left);
+  h = int32_t(bottom - top);
+  return true;
+#else
+  (void)width;
+  (void)height;
+  (void)x;
+  (void)y;
+  (void)w;
+  (void)h;
+  return false;
+#endif
+}
 
 uint64_t SourceNowNs() {
 #if defined(__ANDROID__)
@@ -97,8 +145,19 @@ class TouchListener final : public rex::ui::IUIEventListener {
     if (!renderer::GetGuestOutputTransform(transform)) {
       transform = {};
     }
-    // 0.16 gives no display cutout; the whole window is the safe area.
-    service.UpdatePresentation(transform, 0, 0, int32_t(width), int32_t(height), timestamp_ns);
+    // 0.16's UI reports no safe area, so it is read from SDL; without one the
+    // whole window is the safe area.
+    int32_t safe_x = 0;
+    int32_t safe_y = 0;
+    int32_t safe_w = int32_t(width);
+    int32_t safe_h = int32_t(height);
+    if (!ReadSafeArea(width, height, safe_x, safe_y, safe_w, safe_h)) {
+      safe_x = 0;
+      safe_y = 0;
+      safe_w = int32_t(width);
+      safe_h = int32_t(height);
+    }
+    service.UpdatePresentation(transform, safe_x, safe_y, safe_w, safe_h, timestamp_ns);
   }
 
  private:
