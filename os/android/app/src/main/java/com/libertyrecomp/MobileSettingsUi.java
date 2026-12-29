@@ -203,7 +203,11 @@ final class MobileSettingsUi {
             String query=search.getText().toString().trim().toLowerCase(Locale.ROOT);int count=0;
             if(selected[0].equals("Video")&&query.isEmpty()&&runtime!=null)rows.addView(ModernUi.text(a,"Active rendering: "+runtime.get("gta4_effective_upscaling"),12,ModernUi.MUTED));
             if(selected[0].equals("Video")&&query.isEmpty())ModernUi.gridAction(a,rows,"Graphics presets",()->{
-                int recommended=GraphicsPresets.recommended(a,runtime==null?GpuInfo.renderer():"");
+                // The GPU name only picks the "Recommended" mark; reading it creates an EGL
+                // context, which must never stop the list from opening.
+                int recommended;
+                try{recommended=GraphicsPresets.recommended(a,runtime==null?GpuInfo.renderer():"");}
+                catch(Throwable error){DebugLog.note("graphics-presets: GPU lookup failed: "+error);recommended=GraphicsPresets.recommended(a,"");}
                 String[] labels=new String[GraphicsPresets.NAMES.length];for(int i=0;i<labels.length;i++)labels[i]=GraphicsPresets.label(i,recommended);
                 ModernUi.choose(a,"Graphics preset",labels,-1,tier->{for(Map.Entry<String,String> e:GraphicsPresets.values(tier).entrySet())if(KEYS.contains(e.getKey()))draft.put(e.getKey(),e.getValue());
                     updatePending.run();render[0].run();Toast.makeText(a,GraphicsPresets.NAMES[tier]+" preset selected. Save to keep it; you can still adjust any setting.",Toast.LENGTH_LONG).show();});
