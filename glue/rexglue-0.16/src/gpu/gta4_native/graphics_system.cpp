@@ -39104,6 +39104,12 @@ void Gta4NativeGraphicsSystem::Shutdown() {
     }
   }
   ShutdownDeferredDiagnosticWorker();
+  // Snapshots live in snapshot_pool_, which is declared after
+  // deferred_frontbuffer_resolve_ and so is destroyed before it. Release every
+  // snapshot here, while the pool is alive (0.16 exit crash, address 0x10).
+  deferred_frontbuffer_resolve_.reset();
+  last_pipeline_snapshot_.reset();
+  last_shader_snapshot_.reset();
 
   {
     std::lock_guard lock(temporal_provider_mutex_);
