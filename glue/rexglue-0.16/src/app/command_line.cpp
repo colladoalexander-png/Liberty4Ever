@@ -4,6 +4,7 @@
 #include <array>
 #include <cctype>
 #include <format>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -13,6 +14,19 @@
 #include <rex/platform/process.h>
 #include <rex/setting.h>
 #include <rex/settings_registry.h>
+
+namespace rex::app {
+namespace {
+std::function<bool(std::string_view)>& ForeignOptionFilter() {
+  static std::function<bool(std::string_view)> filter;
+  return filter;
+}
+}  // namespace
+
+void SetForeignOptionFilter(std::function<bool(std::string_view name)> filter) {
+  ForeignOptionFilter() = std::move(filter);
+}
+}  // namespace rex::app
 
 namespace rex::app::detail {
 
@@ -131,6 +145,9 @@ void ParseCommandLine(const CLIArgList& args, std::span<const CLIAction> actions
       name.remove_prefix(3);
     }
     if (!IsSettingName(name) && !(IsNamePart(name) && settings.IsAlias(name))) {
+      if (const auto& foreign = ForeignOptionFilter(); foreign && foreign(option.name)) {
+        continue;  // read by another settings layer
+      }
       REXLOG_WARN("unknown option '{}', so it is ignored", text);
       continue;
     }

@@ -12,6 +12,7 @@
 
 #include <exception>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <span>
 #include <string>
@@ -373,6 +374,13 @@ REX_APP_API bool RequestTitleRestart();
  * @return True once rex::app::RequestShutdown or rex::app::RequestRestart has been called.
  */
 REX_APP_API bool IsShutdownRequested();
+
+/**
+ * Liberty4Ever: names a predicate for command-line options that another settings layer reads
+ * (the game's 0.9 settings). The command-line parser skips an option the predicate accepts
+ * instead of warning that it is unknown. Set it in OnConfigure; the parser runs after it.
+ */
+REX_APP_API void SetForeignOptionFilter(std::function<bool(std::string_view name)> filter);
 
 }  // namespace rex::app
 

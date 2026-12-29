@@ -17,10 +17,13 @@
 #include <rex09/platform.h>  // REX_PLATFORM_ANDROID
 #include "settings_bridge016.h"
 
+#include <algorithm>
 #include <array>
 #include <span>
 #include <vector>
 #include <string>
+
+#include <rex/app/app.h>
 #include <string_view>
 
 #include <rex/logging/log_category.h>
@@ -200,6 +203,15 @@ rex::Result<void> LoadNativeConfig(const std::filesystem::path& app_root,
                                    std::span<const std::string> args,
                                    rex::SettingsRegistry& settings) {
   ApplyLaunchArguments(args);
+  // The launcher's --name=value options are the 0.9 settings read above. Keep
+  // 0.16's own command-line parser from reporting each one as unknown. The
+  // 0.9 SDK's diagnostics and log-rotation options have no 0.16 setting.
+  rex::app::SetForeignOptionFilter([](std::string_view name) {
+    static constexpr std::array<std::string_view, 4> kRetired = {
+        "diagnostics", "diagnostics_categories", "log_max_file_size_mb", "log_max_files"};
+    return rex09::cvar::GetFlagInfo(name) != nullptr ||
+           std::ranges::find(kRetired, name) != kRetired.end();
+  });
   const std::filesystem::path path = app_root / "native.toml";
   const auto loaded = rex09::cvar::LoadConfigWithResult(path);
   switch (loaded.status) {
