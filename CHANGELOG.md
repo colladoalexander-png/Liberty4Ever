@@ -140,6 +140,8 @@ From v1.4 on, files are named `Liberty4Ever-<version>-<architecture>.apk`, for e
   - Signed with the same key, so it installs over the current app.
   - `package_release.py --engine 016` stages every library the 0.16 build made (0.16 loads its modules by name), the installer with its 0.9 runtime, and 0.16's SDL Java classes, and checks every library's dependencies are inside the APK.
 - **First 0.16 APK build: packaging fix** (December 28). The game built with ThinLTO; packaging stopped because the 0.16 SDK writes its libraries (modules, SDL3, the renderer driver, the shared runtime) to `glue/rexglue-0.16/out/<platform>`, not to the game's build folder, so only `libmain.so` was found. The script now collects both.
+- **First ReXGlue 0.16 APK built** (December 29): `Liberty4Ever-v1.4-rexglue016-generic.apk` (run 52409582000; the first attempt hung while fetching dependencies and was re-run). It holds the 0.16 game and SDK libraries, the 0.9 installer, the driver proxy and the pinned drivers. Waiting for the phone test.
+  - The 0.16 SDK turns its Tracy profiler on by default (on demand), so this first APK carries `libTracyClient.so` and the profiler checks. The next 0.16 APK turns it off (`REXGLUE_ENABLE_TRACY=OFF`), as the 0.9 releases did.
 - **Multiplayer is skipped for the first 0.16 build.** The game runs offline; multiplayer comes back later as an update to the same app.
 - **Fixes found on the way:**
   - The last build failed to link (three Android performance settings were defined twice); fixed.
